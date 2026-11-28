@@ -75,7 +75,7 @@ class _ContiEditorScreenState extends State<ContiEditorScreen> {
       backgroundColor: Colors.transparent,
       builder: (_) => _SongPickerSheet(alreadySelected: _songIds),
     );
-    if (result != null) {
+    if (result != null && mounted) {
       setState(() {
         for (final id in result) {
           if (!_songIds.contains(id)) _songIds.add(id);

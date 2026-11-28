@@ -6,10 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pdfx/pdfx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../models/song.dart';
 import '../services/favorites_service.dart';
+import '../utils/safe_link.dart';
 
 // ── Drawing models ────────────────────────────────────────────
 
@@ -161,6 +161,8 @@ class _ViewerScreenState extends State<ViewerScreen> {
   double _totalH = 0;
   bool _loading = true;
   String? _noFileMsg;
+  // 악보를 불러오는 중에 다른 곡으로 넘기거나 화면을 닫으면, 이전 불러오기 결과는 버린다
+  int _loadGen = 0;
 
   // Drawing
   DrawTool _tool = DrawTool.none;
@@ -198,7 +200,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
     final prefs = await SharedPreferences.getInstance();
     final newVal = !_toolbarAtBottom;
     await prefs.setString('viewer_toolbar_position', newVal ? 'bottom' : 'top');
-    setState(() => _toolbarAtBottom = newVal);
+    if (mounted) setState(() => _toolbarAtBottom = newVal);
   }
 
   @override
@@ -211,6 +213,8 @@ class _ViewerScreenState extends State<ViewerScreen> {
   // ── PDF / Image loading ───────────────────────────────────
 
   Future<void> _loadPdf() async {
+    final gen = ++_loadGen;
+    bool stale() => !mounted || gen != _loadGen;
     setState(() { _loading = true; _noFileMsg = null; _pages = []; });
 
     bool exists = true;
@@ -224,8 +228,10 @@ class _ViewerScreenState extends State<ViewerScreen> {
       }
     }
 
+    if (stale()) return;
     if (!exists) {
       final saved = await _loadAnno(_song.id);
+      if (stale()) return;
       setState(() {
         _strokes..clear()..addAll(saved);
         _loading = false;
@@ -250,25 +256,36 @@ class _ViewerScreenState extends State<ViewerScreen> {
         final doc = _song.isLocalFile
             ? await PdfDocument.openFile(_song.assetPath)
             : await PdfDocument.openAsset(_song.assetPath);
-
-        for (int i = 1; i <= doc.pagesCount; i++) {
-          final page = await doc.getPage(i);
-          final render = await page.render(
-            width: page.width * 3,
-            height: page.height * 3,
-            format: PdfPageImageFormat.png,
-            backgroundColor: '#ffffff',
-          );
-          final r = render!;
-          pages.add(r.bytes);
-          pw = (r.width ?? 0).toDouble();
-          th += (r.height ?? 0).toDouble();
-          await page.close();
+        // 기본 찬송가 악보는 원본 그림 해상도가 페이지 크기의 약 1.4배라 2배로 그려도 충분하다
+        // (3배는 메모리만 2.25배 더 씀). 직접 올린 PDF는 선명한 벡터일 수 있어 3배 유지.
+        final renderScale = _song.isLocalFile ? 3.0 : 2.0;
+        try {
+          for (int i = 1; i <= doc.pagesCount; i++) {
+            if (stale()) return;
+            final page = await doc.getPage(i);
+            try {
+              final render = await page.render(
+                width: page.width * renderScale,
+                height: page.height * renderScale,
+                format: PdfPageImageFormat.png,
+                backgroundColor: '#ffffff',
+              );
+              if (render == null) throw StateError('render failed');
+              pages.add(render.bytes);
+              pw = (render.width ?? 0).toDouble();
+              th += (render.height ?? 0).toDouble();
+            } finally {
+              await page.close();
+            }
+          }
+        } finally {
+          await doc.close();
         }
-        await doc.close();
       }
 
+      if (stale()) return;
       final saved = await _loadAnno(_song.id);
+      if (stale()) return;
       setState(() {
         _pages = pages;
         _pageW = pw;
@@ -284,6 +301,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
         }
       });
     } catch (e) {
+      if (stale()) return;
       setState(() { _loading = false; _noFileMsg = '로드 오류'; });
     }
   }
@@ -363,6 +381,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
 
   Future<void> _save() async {
     await _saveAnno(_song.id, _strokes);
+    if (!mounted) return;
     setState(() => _unsaved = false);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -381,6 +400,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
     final newIdx = _idx + delta;
     if (newIdx < 0 || newIdx >= widget.songList.length) return;
     if (_unsaved) await _saveAnno(_song.id, _strokes);
+    if (!mounted) return;
     setState(() {
       _idx = newIdx;
       _song = widget.songList[newIdx];
@@ -446,12 +466,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
                 label: const Text('YouTube로 보기',
                     style: TextStyle(color: Colors.white)),
                 style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                onPressed: () async {
-                  final uri = Uri.parse(_song.youtubeUrl!);
-                  if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  }
-                },
+                onPressed: () => openExternalLink(_song.youtubeUrl),
               ),
             ],
           ],
@@ -558,12 +573,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
               IconButton(
                 icon: const Icon(Icons.play_circle_outline, color: Colors.red),
                 tooltip: 'YouTube',
-                onPressed: () async {
-                  final uri = Uri.parse(_song.youtubeUrl!);
-                  if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  }
-                },
+                onPressed: () => openExternalLink(_song.youtubeUrl),
               ),
             IconButton(
               icon: Icon(

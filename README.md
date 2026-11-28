@@ -139,3 +139,12 @@ python3 tool/convert_bible.py <원본.json> assets/bible/ko_krv.json
 flutter pub get
 flutter run
 ```
+
+출시용 빌드는 Dart 코드를 난독화하고 디버그 기호를 앱 밖으로 분리합니다 (앱 크기 감소, 코드 분석 어렵게). 기호 파일은 오류 기록을 해석할 때 필요하므로 버전별로 보관합니다 (`/symbols/`는 저장소에 올리지 않음).
+
+```bash
+flutter build appbundle --release --obfuscate --split-debug-info=symbols/android-$(grep '^version:' pubspec.yaml | cut -d' ' -f2)
+flutter build ipa --release --obfuscate --split-debug-info=symbols/ios-$(grep '^version:' pubspec.yaml | cut -d' ' -f2)
+```
+
+난독화된 오류 기록은 `flutter symbolize -i <기록 파일> -d symbols/<플랫폼-버전>/app.android-arm64.symbols`로 원래 함수 이름을 볼 수 있습니다.

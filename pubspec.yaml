@@ -49,5 +49,3 @@ flutter:
     - assets/bible/ko_rev.json
     - assets/bible/ko_krv.json
     - assets/bible/en_kjv.json
-    - assets/app_icon.png
-    - assets/app_icon_fg.png

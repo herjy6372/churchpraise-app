@@ -3,10 +3,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../services/app_settings.dart';
 import '../services/local_backup_service.dart';
 import '../services/sync_service.dart';
+import '../utils/safe_link.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -523,11 +523,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               title: const Text('앱 버전'),
                               trailing: _buildVersionTrailing(cs, version),
                               onTap: _versionStatus == _VersionStatus.updateAvailable
-                                  ? () async {
-                                      final uri = Uri.parse(
-                                          'https://play.google.com/store/apps/details?id=$_playStoreId');
-                                      await launchUrl(uri, mode: LaunchMode.externalApplication);
-                                    }
+                                  ? () => openExternalLink(
+                                      'https://play.google.com/store/apps/details?id=$_playStoreId')
                                   : null,
                             ),
                             Divider(height: 1, indent: 16, endIndent: 16, color: cs.outlineVariant),
@@ -535,10 +532,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               leading: const Icon(Icons.privacy_tip_outlined),
                               title: const Text('개인정보처리방침'),
                               trailing: const Icon(Icons.open_in_new, size: 18),
-                              onTap: () async {
-                                final uri = Uri.parse('https://herjy6372.github.io/churchpraise/privacy_policy.html');
-                                await launchUrl(uri, mode: LaunchMode.externalApplication);
-                              },
+                              onTap: () => openExternalLink(
+                                  'https://herjy6372.github.io/churchpraise/privacy_policy.html'),
                             ),
                           ],
                         ),

@@ -62,3 +62,6 @@ android/app/upload-keystore.jks
 
 # Build output in platform folders
 **/build/
+
+# Dart debug symbols from obfuscated release builds (keep locally per version)
+/symbols/

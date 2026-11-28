@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pdfx/pdfx.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import '../models/song.dart';
 import '../models/conti.dart';
@@ -21,6 +20,7 @@ import 'conti_editor_screen.dart';
 import 'responsive_reading_screen.dart';
 import 'viewer_screen.dart';
 import 'settings_screen.dart';
+import '../utils/safe_link.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -1072,11 +1072,7 @@ class _SongListItem extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: GestureDetector(
-                    onTap: () async {
-                      final uri = Uri.parse(song.youtubeUrl!);
-                      await launchUrl(uri,
-                          mode: LaunchMode.externalApplication);
-                    },
+                    onTap: () => openExternalLink(song.youtubeUrl),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 6),
