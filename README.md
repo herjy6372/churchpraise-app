@@ -35,7 +35,7 @@
 
 ## Google Play 스토어 이미지
 
-Play Console 스토어 등록정보에 올린 이미지는 [`docs/play-store/`](docs/play-store)에 보관합니다 (v1.5.0에서 교체, v1.6.0에서도 그대로 사용).
+Play Console 스토어 등록정보에 올린 이미지는 [`docs/play-store/`](docs/play-store)에 보관합니다 (v1.5.0에서 교체, v1.6.3까지 그대로 사용).
 
 | 폴더 | 파일 | 크기 | Play Console 항목 |
 |---|---|---|---|
