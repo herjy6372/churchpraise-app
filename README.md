@@ -126,12 +126,15 @@ python3 tool/convert_bible.py <원본.json> assets/bible/ko_krv.json
 
 ## 보안
 
-- **백업 데이터**: Google 로그인 후 Firestore `users/{uid}` 문서 하나에 즐겨찾기·콘티·태그·필기·형광펜·읽기표 진도를 저장합니다. [`firestore.rules`](firestore.rules)는 로그인한 본인만 자기 문서를 읽고 쓸 수 있게 하고, 그 밖의 경로는 모두 거부합니다. 규칙을 바꾸면 Firebase 콘솔(Firestore Database → 규칙)에 게시해야 적용됩니다.
+- **백업 데이터**: Google 로그인 후 Firestore `users/{uid}` 문서 하나에 즐겨찾기·콘티·태그·필기·형광펜·읽기표 진도를 저장합니다. [`firestore.rules`](firestore.rules)는 로그인한 본인만 자기 문서를 읽고 쓸 수 있게 하고, 그 밖의 경로는 모두 거부합니다. 규칙을 바꾸면 Firebase 콘솔(Firestore Database → 규칙)에 게시해야 적용됩니다. 2026.11.29부터는 앱이 쓰는 8개 필드만, 문자열·서버 시각 형식으로만 저장할 수 있습니다(Firebase CLI로 게시: `firebase deploy --only firestore:rules --project churchpraise-2b830`).
 - **Firebase 설정 파일**: `google-services.json`, `GoogleService-Info.plist`, `lib/firebase_options.dart`의 API 키는 앱에 포함되는 식별용 값이라 공개되어도 되며, 데이터 보호는 보안 규칙이 담당합니다.
 - **서명 키**: 릴리스 서명 파일은 `.gitignore`로 제외합니다.
+- **외부 링크**: YouTube·Play 스토어·개인정보처리방침 링크는 [`lib/utils/safe_link.dart`](lib/utils/safe_link.dart)를 거쳐 https와 허용된 도메인일 때만 엽니다.
+- **코드 난독화**: 출시 빌드는 `--obfuscate --split-debug-info`로 만들고 기호 파일은 `/symbols/`에 버전별로 보관합니다(아래 빌드 참고).
 
 ### 점검 기록
 - 2026.11.28 — `flutter analyze` 문제 0건, 단위 테스트 20개 통과. 커밋 기록 전체에서 비밀번호·개인키·토큰이 올라간 적이 없음을 확인. Firestore 규칙을 Firebase 에뮬레이터에서 6가지 경우(본인 문서 읽기·쓰기 허용, 남의 문서 읽기·쓰기·비로그인 읽기·다른 경로 쓰기 거부)로 시험해 통과하고, 콘솔에만 있던 규칙을 `firestore.rules`로 저장소에 추가
+- 2026.11.29 — 추가 린트 규칙(`unawaited_futures`, `avoid_dynamic_calls` 등)으로 점검해 악보 불러오기 경합·닫힌 화면 setState 문제를 고침, 단위 테스트 34개 통과. Firestore 규칙에 필드·형식 제한을 넣고 에뮬레이터 12가지 경우(예전 버전 저장 형식 포함) 통과 후 게시, 비로그인 접근 403 확인. 찬송가 악보를 흑백으로 다시 인코딩해 출시 파일 328.5MB → 304MB.
 
 ## 빌드
 
