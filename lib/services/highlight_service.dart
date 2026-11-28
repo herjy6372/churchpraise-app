@@ -20,6 +20,14 @@ class HighlightService {
   /// key: "권:장:절" (권은 0부터), value: 색 번호
   final highlights = ValueNotifier<Map<String, int>>({});
   bool _loaded = false;
+  Future<void>? _loading;
+
+  /// 테스트에서 '아직 불러오지 않은 상태'로 되돌릴 때만 사용
+  @visibleForTesting
+  static void resetForTest() {
+    instance._loaded = false;
+    instance._loading = null;
+  }
 
   static String keyOf(int bookIdx, int chapter, int verse) =>
       '$bookIdx:$chapter:$verse';
@@ -41,15 +49,20 @@ class HighlightService {
     _loaded = true;
   }
 
+  /// 아직 불러오지 않았으면 불러온다 (동시에 여러 번 불려도 한 번만 읽음)
   Future<void> ensureLoaded() async {
-    if (!_loaded) await init();
+    if (_loaded) return;
+    await (_loading ??= init().whenComplete(() => _loading = null));
   }
 
   int? colorOf(int bookIdx, int chapter, int verse) =>
       highlights.value[keyOf(bookIdx, chapter, verse)];
 
+  // 칠하기·지우기는 반드시 저장된 형광펜을 불러온 뒤에 한다.
+  // (불러오기 전의 빈 목록에 더해 저장하면 기존 형광펜이 모두 지워지기 때문)
   Future<void> setColor(
       int bookIdx, int chapter, Iterable<int> verses, int colorIdx) async {
+    await ensureLoaded();
     final next = Map<String, int>.from(highlights.value);
     for (final v in verses) {
       next[keyOf(bookIdx, chapter, v)] = colorIdx;
@@ -58,6 +71,7 @@ class HighlightService {
   }
 
   Future<void> clear(int bookIdx, int chapter, Iterable<int> verses) async {
+    await ensureLoaded();
     final next = Map<String, int>.from(highlights.value);
     for (final v in verses) {
       next.remove(keyOf(bookIdx, chapter, v));

@@ -6,6 +6,7 @@ import 'services/app_settings.dart';
 import 'services/favorites_service.dart';
 import 'services/conti_service.dart';
 import 'services/score_service.dart';
+import 'services/highlight_service.dart';
 import 'services/tag_service.dart';
 import 'services/sync_service.dart';
 import 'screens/home_screen.dart';
@@ -19,6 +20,8 @@ void main() async {
   await TagService.instance.init();
   await ContiService.instance.init();
   await ScoreService.instance.init();
+  // 성경 화면에서 바로 칠할 수 있도록 형광펜도 시작할 때 불러온다
+  await HighlightService.instance.init();
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,

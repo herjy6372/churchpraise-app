@@ -635,10 +635,14 @@ class _BibleTabState extends State<BibleTab> {
                           decoration: BoxDecoration(
                             color: bg,
                             borderRadius: BorderRadius.circular(10),
+                            // 선택한 절은 진한 테두리. 검색으로 이동한 절에 형광펜이 칠해져 있으면
+                            // 배경색이 형광펜 색이라 이동 표시가 가려지므로 다른 색 테두리로 알려 준다
                             border: Border.all(
                               color: isSelected
                                   ? cs.primary
-                                  : Colors.transparent,
+                                  : (isHighlighted && markColor != null)
+                                      ? cs.tertiary
+                                      : Colors.transparent,
                               width: 2,
                             ),
                           ),
@@ -1345,6 +1349,7 @@ class _BibleChapterDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final verses = book.getChapterVerses(chapter);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
@@ -1353,55 +1358,77 @@ class _BibleChapterDetailScreen extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 36),
-        itemCount: verses.length,
-        itemBuilder: (context, i) {
-          final verseNum = i + 1;
-          final parsed = BibleBook.parseVerseText(verses[i]);
-          final isHighlighted = verseNum == highlightVerse;
+      // 형광펜을 칠해 둔 절도 성경 탭과 똑같이 보이도록 형광펜 목록을 따라 다시 그림
+      body: ValueListenableBuilder<Map<String, int>>(
+        valueListenable: HighlightService.instance.highlights,
+        builder: (context, _, _) => ScrollablePositionedList.builder(
+          // 검색한 절이 화면에 바로 보이도록 그 절에서 시작
+          initialScrollIndex:
+              verses.isEmpty ? 0 : (highlightVerse - 1).clamp(0, verses.length - 1),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 36),
+          itemCount: verses.length,
+          itemBuilder: (context, i) {
+            final verseNum = i + 1;
+            final parsed = BibleBook.parseVerseText(verses[i]);
+            final isTarget = verseNum == highlightVerse;
+            final markColor =
+                HighlightService.instance.colorOf(book.index, chapter, verseNum);
 
-          return Container(
-            margin: const EdgeInsets.only(bottom: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: isHighlighted
-                  ? cs.primaryContainer.withValues(alpha: 0.55)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 34,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Text(
-                      '$verseNum',
-                      style: TextStyle(
-                        fontSize: (fontSize - 3).clamp(11.0, 22.0),
-                        fontWeight: FontWeight.bold,
-                        color: cs.primary,
+            Color bg = Colors.transparent;
+            if (markColor != null) {
+              bg = HighlightService.colors[markColor]
+                  .withValues(alpha: isDark ? 0.35 : 0.55);
+            } else if (isTarget) {
+              bg = cs.primaryContainer.withValues(alpha: 0.55);
+            }
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(10),
+                // 검색한 절에 형광펜이 칠해져 있으면 배경으로는 구분이 안 되니 테두리로 표시
+                border: Border.all(
+                  color: (isTarget && markColor != null)
+                      ? cs.tertiary
+                      : Colors.transparent,
+                  width: 2,
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 34,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Text(
+                        '$verseNum',
+                        style: TextStyle(
+                          fontSize: (fontSize - 3).clamp(11.0, 22.0),
+                          fontWeight: FontWeight.bold,
+                          color: cs.primary,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Expanded(
-                  child: Text(
-                    parsed.body,
-                    style: TextStyle(
-                      fontSize: fontSize,
-                      height: 1.6,
-                      fontWeight:
-                          isHighlighted ? FontWeight.bold : FontWeight.normal,
+                  Expanded(
+                    child: Text(
+                      parsed.body,
+                      style: TextStyle(
+                        fontSize: fontSize,
+                        height: 1.6,
+                        fontWeight:
+                            isTarget ? FontWeight.bold : FontWeight.normal,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
