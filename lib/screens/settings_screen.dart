@@ -7,6 +7,7 @@ import '../services/app_settings.dart';
 import '../services/local_backup_service.dart';
 import '../services/sync_service.dart';
 import '../utils/safe_link.dart';
+import '../data/credits.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -585,6 +586,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       'https://play.google.com/store/apps/details?id=$_playStoreId')
                                   : null,
                             ),
+                            // 출처·제작 안내 (누르면 출처 페이지를 엶)
+                            for (final c in Credits.items) ...[
+                              Divider(height: 1, indent: 16, endIndent: 16, color: cs.outlineVariant),
+                              ListTile(
+                                leading: Icon(c.icon),
+                                title: Text(c.title),
+                                subtitle: Text(c.source,
+                                    style: TextStyle(color: cs.onSurface.withValues(alpha: 0.6))),
+                                trailing: c.url == null
+                                    ? null
+                                    : const Icon(Icons.open_in_new, size: 18),
+                                onTap: c.url == null ? null : () => openExternalLink(c.url),
+                              ),
+                            ],
                             Divider(height: 1, indent: 16, endIndent: 16, color: cs.outlineVariant),
                             ListTile(
                               leading: const Icon(Icons.privacy_tip_outlined),

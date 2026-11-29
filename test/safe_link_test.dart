@@ -1,3 +1,4 @@
+import 'package:churchpraise/data/credits.dart';
 import 'package:churchpraise/data/hymn_data.dart';
 import 'package:churchpraise/utils/safe_link.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,5 +28,14 @@ void main() {
         .where((u) => !isAllowedExternalLink(u))
         .toList();
     expect(bad, isEmpty);
+  });
+
+  test('설정의 출처 안내 링크는 모두 허용됨', () {
+    final links = Credits.items.map((c) => c.url).whereType<String>().toList();
+    expect(links, isNotEmpty);
+    for (final u in links) {
+      expect(isAllowedExternalLink(u), isTrue, reason: u);
+    }
+    expect(isAllowedExternalLink('https://bibletoppt.com.evil.example/'), isFalse);
   });
 }
