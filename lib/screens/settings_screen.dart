@@ -325,6 +325,55 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) setState(() { _lastBackup = null; });
   }
 
+  Future<void> _handleDeleteAccount() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('계정 삭제'),
+        content: const Text(
+            '서버에 저장된 백업 데이터(즐겨찾기·콘티·태그·필기·형광펜·읽기표 진도)와 '
+            '로그인 계정 정보가 모두 삭제되며, 되돌릴 수 없습니다.\n\n'
+            '이 기기에 저장된 데이터는 그대로 남습니다. '
+            '확인을 위해 Google 로그인을 한 번 더 진행합니다.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade600),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('삭제'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await SyncService.instance.deleteAccount();
+      if (!mounted) return;
+      setState(() { _lastBackup = null; });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('계정과 서버 백업 데이터를 삭제했습니다.')),
+      );
+    } on GoogleSignInException catch (e) {
+      // 사용자가 재로그인 창을 닫은 경우는 안내하지 않음
+      if (e.code == GoogleSignInExceptionCode.canceled || !mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Google 로그인에 실패해 계정을 삭제하지 못했습니다.')),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      final msg = e.code == 'user-mismatch'
+          ? '현재 로그인한 계정과 같은 Google 계정을 선택해 주세요.'
+          : '계정 삭제 실패: ${e.message ?? e.code}';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('계정 삭제 실패: $e')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -450,6 +499,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       ),
                                     ),
                                   ],
+                                ),
+                                const SizedBox(height: 4),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                    onPressed: isSyncing ? null : _handleDeleteAccount,
+                                    style: TextButton.styleFrom(foregroundColor: Colors.red.shade600),
+                                    child: const Text('계정 삭제', style: TextStyle(fontSize: 13)),
+                                  ),
                                 ),
                               ],
                             ),

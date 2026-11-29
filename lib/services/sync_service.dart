@@ -67,6 +67,34 @@ class SyncService {
     await _auth.signOut();
   }
 
+  /// 계정 삭제: 서버의 백업 문서와 Firebase 계정을 지운다. 기기에 저장된 데이터는 그대로 둔다.
+  ///
+  /// Firebase는 계정 삭제에 최근 로그인을 요구하므로, 먼저 Google로 다시 인증한 뒤
+  /// 백업 문서 → 계정 순서로 지운다. (재인증이 실패하면 아무것도 지우지 않는다)
+  /// 다른 Google 계정으로 재인증하면 FirebaseAuthException(user-mismatch)이 난다.
+  Future<void> deleteAccount() async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+    syncing.value = true;
+    try {
+      final googleUser = await GoogleSignIn.instance.authenticate();
+      final credential = GoogleAuthProvider.credential(
+        idToken: googleUser.authentication.idToken,
+      );
+      await user.reauthenticateWithCredential(credential);
+
+      await _userDoc().delete();
+      await user.delete();
+      try {
+        await GoogleSignIn.instance.disconnect();
+      } catch (_) {
+        // 계정은 이미 지워졌으므로 연결 해제 실패는 무시
+      }
+    } finally {
+      syncing.value = false;
+    }
+  }
+
   DocumentReference _userDoc() {
     final uid = _auth.currentUser!.uid;
     return _firestore.collection('users').doc(uid);
