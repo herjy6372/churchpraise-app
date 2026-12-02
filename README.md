@@ -39,7 +39,7 @@
 
 Play Console 스토어 등록정보에 올린 이미지는 [`docs/play-store/`](docs/play-store)에 보관합니다 (v1.5.0에서 교체, 스크린샷·그래픽 이미지는 v1.6.5까지 그대로 사용).
 
-> 🎄 **크리스마스 시즌 (2026.12~):** 앱 아이콘은 [`docs/icons/store_icon_512_christmas.png`](docs/icons/store_icon_512_christmas.png)(눈 덮인 성경)로 교체해 Google 검토에 제출했습니다. 시즌이 끝나면 아래 `store_icon_512.png`로 되돌립니다 (Play Console 애셋 목록에도 남아 있음).
+> 🎄 **크리스마스 시즌 (2026.12~):** 앱 아이콘은 [`docs/icons/store_icon_512_christmas.png`](docs/icons/store_icon_512_christmas.png)(눈 덮인 성경)로 교체해 게시했습니다. 시즌이 끝나면 아래 `store_icon_512.png`로 되돌립니다 (Play Console 애셋 목록에도 남아 있음).
 
 | 폴더 | 파일 | 크기 | Play Console 항목 |
 |---|---|---|---|
