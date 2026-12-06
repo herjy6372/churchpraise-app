@@ -15,6 +15,7 @@ import '../services/score_service.dart';
 import '../services/tag_service.dart';
 import '../services/sync_service.dart';
 import '../widgets/tag_editor_sheet.dart';
+import '../widgets/seasonal_greeting.dart';
 import 'bible_tab.dart';
 import 'conti_editor_screen.dart';
 import 'responsive_reading_screen.dart';
@@ -422,8 +423,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('성경&찬양',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
+        titleSpacing: 16,
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('성경&찬양',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
+            SizedBox(width: 8),
+            // 성탄(12/1~25)·연말(12/26~31)·새해(1/1~15) 인사, 그 밖에는 보이지 않음
+            Flexible(child: SeasonalGreeting()),
+          ],
+        ),
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1),
