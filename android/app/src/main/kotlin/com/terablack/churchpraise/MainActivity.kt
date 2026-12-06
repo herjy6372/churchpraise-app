@@ -9,6 +9,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
     private val channelName = "com.terablack.churchpraise/file_picker"
@@ -88,6 +89,25 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    /** 파일 복사는 UI 스레드를 막지 않도록 백그라운드에서 하고, 결과는 UI 스레드에서 돌려준다 */
+    private val ioExecutor = Executors.newSingleThreadExecutor()
+
+    private fun runInBackground(res: MethodChannel.Result, errorCode: String, work: () -> Any?) {
+        ioExecutor.execute {
+            try {
+                val value = work()
+                runOnUiThread { res.success(value) }
+            } catch (e: Exception) {
+                runOnUiThread { res.error(errorCode, e.localizedMessage, null) }
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        ioExecutor.shutdown()
+        super.onDestroy()
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == saveBackupRequestCode) {
@@ -101,13 +121,11 @@ class MainActivity : FlutterActivity() {
                 res.success(false)
                 return
             }
-            try {
+            runInBackground(res, "SAVE_ERROR") {
                 contentResolver.openOutputStream(uri, "w")?.use { output ->
                     File(src).inputStream().use { input -> input.copyTo(output) }
                 } ?: throw IllegalStateException("Cannot open destination")
-                res.success(true)
-            } catch (e: Exception) {
-                res.error("SAVE_ERROR", e.localizedMessage, null)
+                true
             }
             return
         }
@@ -120,14 +138,17 @@ class MainActivity : FlutterActivity() {
                 res.success(null)
                 return
             }
-            try {
+            runInBackground(res, "PICK_ERROR") {
                 val dest = File(cacheDir, "import_backup_${System.currentTimeMillis()}.zip")
-                contentResolver.openInputStream(uri)?.use { input ->
-                    FileOutputStream(dest).use { output -> input.copyTo(output) }
-                } ?: throw IllegalStateException("Cannot open backup file")
-                res.success(dest.absolutePath)
-            } catch (e: Exception) {
-                res.error("PICK_ERROR", e.localizedMessage, null)
+                try {
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(dest).use { output -> input.copyTo(output) }
+                    } ?: throw IllegalStateException("Cannot open backup file")
+                } catch (e: Exception) {
+                    dest.delete()
+                    throw e
+                }
+                dest.absolutePath
             }
             return
         }
@@ -136,37 +157,39 @@ class MainActivity : FlutterActivity() {
             pendingResult = null
             if (res == null) return
 
-            if (resultCode != Activity.RESULT_OK || data?.data == null) {
+            val uri = data?.data
+            if (resultCode != Activity.RESULT_OK || uri == null) {
                 res.success(null)
                 return
             }
 
-            val uri = data.data!!
-            try {
+            runInBackground(res, "PICK_ERROR") {
                 val fileName = getFileName(uri) ?: "score_${System.currentTimeMillis()}"
                 val dir = File(filesDir, "custom_scores")
                 if (!dir.exists()) dir.mkdirs()
 
-                val ext = fileName.substringAfterLast('.', "").lowercase()
-                val safeExt = if (ext.isNotEmpty()) ".$ext" else ""
-                val destFile = File(dir, "score_${System.currentTimeMillis()}$safeExt")
-
-                contentResolver.openInputStream(uri)?.use { input ->
-                    FileOutputStream(destFile).use { output ->
-                        input.copyTo(output)
-                    }
+                val destFile = File(dir, "score_${System.currentTimeMillis()}${safeExt(fileName)}")
+                try {
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(destFile).use { output -> input.copyTo(output) }
+                    } ?: throw IllegalStateException("Cannot open score file")
+                } catch (e: Exception) {
+                    destFile.delete()
+                    throw e
                 }
 
-                res.success(
-                    mapOf(
-                        "path" to destFile.absolutePath,
-                        "name" to fileName
-                    )
+                mapOf(
+                    "path" to destFile.absolutePath,
+                    "name" to fileName
                 )
-            } catch (e: Exception) {
-                res.error("PICK_ERROR", e.localizedMessage, null)
             }
         }
+    }
+
+    /** 확장자는 영문·숫자 1~5자만 허용 (그 밖이면 확장자 없음). 경로 문자 등이 파일 이름에 섞이지 않게 한다 */
+    private fun safeExt(fileName: String): String {
+        val ext = fileName.substringAfterLast('/').substringAfterLast('.', "").lowercase()
+        return if (Regex("^[a-z0-9]{1,5}$").matches(ext)) ".$ext" else ""
     }
 
     private fun getFileName(uri: Uri): String? {

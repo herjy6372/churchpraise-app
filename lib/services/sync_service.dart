@@ -9,6 +9,7 @@ import 'conti_service.dart';
 import 'tag_service.dart';
 import 'highlight_service.dart';
 import 'reading_plan_service.dart';
+import 'local_backup_service.dart' show InvalidBackupException;
 
 /// 서버 백업 데이터가 Firestore 문서 한 개의 크기 한도를 넘을 때
 class BackupTooLargeException implements Exception {
@@ -44,27 +45,50 @@ class SyncService {
     return total;
   }
 
+  /// Google 로그인 초기화가 끝나야 authenticate 등을 부를 수 있다
+  late final Future<void> _googleReady;
+
   void init() {
-    GoogleSignIn.instance.initialize(
+    _googleReady = GoogleSignIn.instance.initialize(
       clientId: '870682092391-e4aiclj6e17tcgdf4scbb6jce4sfm9o0.apps.googleusercontent.com',
       serverClientId: '870682092391-8a5u87o9h666tukgrpe8co1ipi9r56oh.apps.googleusercontent.com',
     );
+    // 앱 시작을 막지 않도록 기다리지 않는다. 실패하면 로그인할 때 그 오류를 보여 준다.
+    _googleReady.ignore();
     _auth.authStateChanges().listen((user) {
       currentUser.value = user;
     });
   }
 
-  Future<User?> signInWithGoogle() async {
+  /// Google 계정을 고르게 하고 Firebase에 쓸 인증 정보를 만든다
+  Future<AuthCredential> _googleCredential() async {
+    await _googleReady;
     final googleUser = await GoogleSignIn.instance.authenticate();
     final idToken = googleUser.authentication.idToken;
-    final credential = GoogleAuthProvider.credential(idToken: idToken);
-    final result = await _auth.signInWithCredential(credential);
+    if (idToken == null) {
+      throw FirebaseAuthException(
+        code: 'missing-id-token',
+        message: 'Google 인증 정보를 받지 못했습니다. 다시 시도해 주세요.',
+      );
+    }
+    return GoogleAuthProvider.credential(idToken: idToken);
+  }
+
+  Future<User?> signInWithGoogle() async {
+    final result = await _auth.signInWithCredential(await _googleCredential());
     return result.user;
   }
 
+  /// Google 연결 해제가 실패해도(네트워크 등) Firebase 로그아웃은 반드시 한다
   Future<void> signOut() async {
-    await GoogleSignIn.instance.disconnect();
-    await _auth.signOut();
+    try {
+      await _googleReady;
+      await GoogleSignIn.instance.disconnect();
+    } catch (_) {
+      // 연결 해제 실패는 무시
+    } finally {
+      await _auth.signOut();
+    }
   }
 
   /// 계정 삭제: 서버의 백업 문서와 Firebase 계정을 지운다. 기기에 저장된 데이터는 그대로 둔다.
@@ -77,11 +101,7 @@ class SyncService {
     if (user == null) return;
     syncing.value = true;
     try {
-      final googleUser = await GoogleSignIn.instance.authenticate();
-      final credential = GoogleAuthProvider.credential(
-        idToken: googleUser.authentication.idToken,
-      );
-      await user.reauthenticateWithCredential(credential);
+      await user.reauthenticateWithCredential(await _googleCredential());
 
       await _userDoc().delete();
       await user.delete();
@@ -165,49 +185,98 @@ class SyncService {
     try {
       final snap = await _userDoc().get();
       if (!snap.exists) return;
-      final data = snap.data() as Map<String, dynamic>;
-      final prefs = await SharedPreferences.getInstance();
-
-      // 즐겨찾기
-      if (data['favorites'] != null) {
-        await prefs.setString('favorites_v2', data['favorites'] as String);
-        await FavoritesService.instance.init();
+      final data = snap.data();
+      if (data is! Map<String, dynamic>) {
+        throw const InvalidBackupException('서버 백업 데이터의 형식이 올바르지 않아 복원하지 않았습니다.');
       }
-
-      // 콘티
-      if (data['contis'] != null) {
-        await prefs.setString('contis_v1', data['contis'] as String);
-        await ContiService.instance.init();
-      }
-
-      // 태그
-      if (data['tags'] != null) {
-        await prefs.setString('song_tags_v2', data['tags'] as String);
-        await TagService.instance.init();
-      }
-
-      // 성경 형광펜, 성경읽기표 진도
-      if (data['bibleHighlights'] != null) {
-        await prefs.setString(
-            HighlightService.prefKey, data['bibleHighlights'] as String);
-        await HighlightService.instance.init();
-      }
-      if (data['readingPlan2027'] != null) {
-        await prefs.setString(
-            ReadingPlanService.prefKey, data['readingPlan2027'] as String);
-        await ReadingPlanService.instance.init();
-      }
-
-      // 필기 데이터
-      if (data['annotations'] != null) {
-        final annoMap = jsonDecode(data['annotations'] as String) as Map<String, dynamic>;
-        for (final entry in annoMap.entries) {
-          await prefs.setString(entry.key, entry.value as String);
-        }
-      }
+      await applyBackupData(data);
     } finally {
       syncing.value = false;
     }
+  }
+
+  /// 서버 백업 필드 이름 → 기기 저장 키
+  static final Map<String, String> _fieldToPrefKey = {
+    'favorites': 'favorites_v2',
+    'contis': 'contis_v1',
+    'tags': 'song_tags_v2',
+    'bibleHighlights': HighlightService.prefKey,
+    'readingPlan2027': ReadingPlanService.prefKey,
+  };
+
+  /// 서버 백업 문서를 기기에 반영한다. (파일 복원과 같은 기준으로 검증)
+  ///
+  /// - 정해진 필드의 문자열 값만 쓰고, 그 밖의 필드는 무시한다.
+  /// - 쓴 뒤 앱이 읽지 못하는 형식이면 원래 값으로 되돌리고 [InvalidBackupException]을 던진다.
+  /// - 필기는 `anno_v1_`로 시작하는 키이면서 JSON인 값만 쓴다. (다른 설정을 덮어쓰지 못하게)
+  @visibleForTesting
+  static Future<void> applyBackupData(Map<String, dynamic> data) async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // 1) 필기 먼저 검사 (형식이 틀리면 아무것도 쓰지 않는다)
+    final annoWrites = <String, String>{};
+    final annoRaw = data['annotations'];
+    if (annoRaw != null) {
+      Object? decoded;
+      try {
+        decoded = annoRaw is String ? jsonDecode(annoRaw) : null;
+      } catch (_) {
+        decoded = null;
+      }
+      if (decoded is! Map) {
+        throw const InvalidBackupException('서버 백업 데이터의 형식이 올바르지 않아 복원하지 않았습니다.');
+      }
+      for (final e in decoded.entries) {
+        final k = e.key;
+        final v = e.value;
+        if (k is String && k.startsWith(_annoPrefix) && v is String && _isJson(v)) {
+          annoWrites[k] = v;
+        }
+      }
+    }
+
+    // 2) 설정 데이터: 바꾸기 전 값을 남겨 두고 쓴다
+    final keys = _fieldToPrefKey.values.toList();
+    final snapshot = {for (final k in keys) k: prefs.getString(k)};
+    for (final e in _fieldToPrefKey.entries) {
+      final v = data[e.key];
+      if (v is String) await prefs.setString(e.value, v);
+    }
+    try {
+      await _reloadServices();
+    } catch (_) {
+      for (final e in snapshot.entries) {
+        if (e.value == null) {
+          await prefs.remove(e.key);
+        } else {
+          await prefs.setString(e.key, e.value!);
+        }
+      }
+      await _reloadServices();
+      throw const InvalidBackupException('서버 백업 데이터의 형식이 올바르지 않아 복원하지 않았습니다.');
+    }
+
+    // 3) 필기
+    for (final e in annoWrites.entries) {
+      await prefs.setString(e.key, e.value);
+    }
+  }
+
+  static bool _isJson(String v) {
+    try {
+      jsonDecode(v);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> _reloadServices() async {
+    await FavoritesService.instance.init();
+    await ContiService.instance.init();
+    await TagService.instance.init();
+    await HighlightService.instance.init();
+    await ReadingPlanService.instance.init();
   }
 
   Future<DateTime?> lastBackupTime() async {
