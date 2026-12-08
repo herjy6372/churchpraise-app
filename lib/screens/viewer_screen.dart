@@ -63,14 +63,15 @@ Future<List<_Stroke>> _loadAnno(String songId) async {
 }
 
 Future<void> _saveAnno(String songId, List<_Stroke> strokes) async {
+  // 기다리는 동안 목록이 바뀌어도(다른 곡으로 넘김 등) 부른 순간의 필기를 저장한다
+  final json = strokes.isEmpty
+      ? null
+      : jsonEncode(strokes.map((s) => s.toJson()).toList());
   final prefs = await SharedPreferences.getInstance();
-  if (strokes.isEmpty) {
+  if (json == null) {
     await prefs.remove('$_kAnnoPrefix$songId');
   } else {
-    await prefs.setString(
-      '$_kAnnoPrefix$songId',
-      jsonEncode(strokes.map((s) => s.toJson()).toList()),
-    );
+    await prefs.setString('$_kAnnoPrefix$songId', json);
   }
 }
 
@@ -380,9 +381,8 @@ class _ViewerScreenState extends State<ViewerScreen> {
   }
 
   Future<void> _save() async {
-    await _saveAnno(_song.id, _strokes);
-    if (!mounted) return;
     setState(() => _unsaved = false);
+    await _saveAnno(_song.id, _strokes);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -399,14 +399,21 @@ class _ViewerScreenState extends State<ViewerScreen> {
   void _navigate(int delta) async {
     final newIdx = _idx + delta;
     if (newIdx < 0 || newIdx >= widget.songList.length) return;
-    if (_unsaved) await _saveAnno(_song.id, _strokes);
-    if (!mounted) return;
+    final saving = _unsaved ? _saveAnno(_song.id, _strokes) : null;
+    // 곡을 바꾸는 순간 이전 곡의 필기를 비운다. 새 악보를 불러오는 중에 또 넘기거나
+    // 화면을 닫아도 이전 곡의 필기가 새 곡에 저장되지 않게 하기 위해서다.
     setState(() {
       _idx = newIdx;
       _song = widget.songList[newIdx];
       _tool = DrawTool.none;
+      _strokes.clear();
+      _redoStack.clear();
+      _current = null;
+      _unsaved = false;
+      _loading = true;
     });
-    _loadPdf();
+    await saving;
+    if (mounted) _loadPdf();
   }
 
   // ── Build ─────────────────────────────────────────────────
@@ -516,7 +523,10 @@ class _ViewerScreenState extends State<ViewerScreen> {
   Widget _buildTopBar() {
     final cs = Theme.of(context).colorScheme;
     final iconColor = cs.onSurface;
-    return Material(
+    // 휴대폰 폭에서는 버튼을 조금 좁히고 곡 순서를 제목 줄에 붙여 화면을 넘지 않게 한다
+    final narrow = _isNarrow;
+    final position = '${_idx + 1}/${widget.songList.length}';
+    final bar = Material(
       color: cs.surface,
       elevation: 2,
       child: SafeArea(
@@ -546,9 +556,11 @@ class _ViewerScreenState extends State<ViewerScreen> {
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    _song.title,
+                    narrow ? '$position ${_song.title}' : _song.title,
                     style: TextStyle(color: iconColor.withValues(alpha: 0.55), fontSize: 11),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -586,7 +598,8 @@ class _ViewerScreenState extends State<ViewerScreen> {
                 if (_tool != DrawTool.none) _showUI = true;
               }),
             ),
-            if (_unsaved)
+            // 필기 중에는 아래 필기 도구 줄에 저장 버튼이 있다
+            if (_unsaved && _tool == DrawTool.none)
               IconButton(
                 icon: Icon(Icons.save, color: Colors.green.shade600),
                 tooltip: '저장',
@@ -596,10 +609,11 @@ class _ViewerScreenState extends State<ViewerScreen> {
               icon: Icon(Icons.chevron_left, color: _idx > 0 ? iconColor : iconColor.withValues(alpha: 0.3)),
               onPressed: _idx > 0 ? () => _navigate(-1) : null,
             ),
-            Text(
-              '${_idx + 1}/${widget.songList.length}',
-              style: TextStyle(color: iconColor.withValues(alpha: 0.6), fontSize: 12),
-            ),
+            if (!narrow)
+              Text(
+                position,
+                style: TextStyle(color: iconColor.withValues(alpha: 0.6), fontSize: 12),
+              ),
             IconButton(
               icon: Icon(Icons.chevron_right,
                   color: _idx < widget.songList.length - 1 ? iconColor : iconColor.withValues(alpha: 0.3)),
@@ -618,6 +632,24 @@ class _ViewerScreenState extends State<ViewerScreen> {
         ),
       ),
     );
+    return _compactButtons(narrow, bar);
+  }
+
+  /// 도구 줄이 한 줄에 다 들어가지 않는 폭 (휴대폰 세로)
+  bool get _isNarrow => MediaQuery.sizeOf(context).width < 540;
+
+  Widget _compactButtons(bool narrow, Widget child) {
+    if (!narrow) return child;
+    return IconButtonTheme(
+      data: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: const Size(40, 48),
+          padding: EdgeInsets.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+      ),
+      child: child,
+    );
   }
 
   Widget _buildDrawToolbar() {
@@ -627,8 +659,17 @@ class _ViewerScreenState extends State<ViewerScreen> {
     final double curW = isPen ? _penWidth : isHL ? _hlWidth : _eraserWidth;
     final double minW = isPen ? 1 : isHL ? 5 : 10;
     final double maxW = isPen ? 30 : isHL ? 50 : 80;
+    final narrow = _isNarrow;
+    final colorButtons = [
+      if (isPen)
+        for (final c in [Colors.red, Colors.blue, const Color(0xFF111111), Colors.deepOrange, Colors.purple])
+          _colorBtn(c),
+      if (isHL)
+        for (final c in [Colors.yellow, Colors.cyanAccent, Colors.lightGreenAccent, Colors.pinkAccent, Colors.orangeAccent])
+          _hlColorBtn(c),
+    ];
 
-    return Container(
+    final bar = Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.88),
@@ -645,15 +686,12 @@ class _ViewerScreenState extends State<ViewerScreen> {
                 _toolBtn(Icons.draw, DrawTool.pen, '펜'),
                 _toolBtn(Icons.highlight, DrawTool.highlighter, '형광펜'),
                 _toolBtn(Icons.auto_fix_normal, DrawTool.eraser, '지우개'),
-                const SizedBox(width: 4),
-                const SizedBox(height: 32, child: VerticalDivider(color: Colors.white24, width: 1)),
-                const SizedBox(width: 4),
-                if (isPen)
-                  for (final c in [Colors.red, Colors.blue, const Color(0xFF111111), Colors.deepOrange, Colors.purple])
-                    _colorBtn(c),
-                if (isHL)
-                  for (final c in [Colors.yellow, Colors.cyanAccent, Colors.lightGreenAccent, Colors.pinkAccent, Colors.orangeAccent])
-                    _hlColorBtn(c),
+                if (!narrow) ...[
+                  const SizedBox(width: 4),
+                  const SizedBox(height: 32, child: VerticalDivider(color: Colors.white24, width: 1)),
+                  const SizedBox(width: 4),
+                  ...colorButtons,
+                ],
                 const Spacer(),
                 IconButton(
                   icon: Icon(Icons.undo, color: _strokes.isNotEmpty ? Colors.white : Colors.white24),
@@ -677,6 +715,15 @@ class _ViewerScreenState extends State<ViewerScreen> {
                 ),
               ],
             ),
+            // ─ 휴대폰 폭에서는 색상을 둘째 줄에 (지우개일 때도 높이를 유지해 악보가 움직이지 않게) ─
+            if (narrow)
+              SizedBox(
+                height: 36,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: colorButtons,
+                ),
+              ),
             // ─ 크기 슬라이더 ─
             Padding(
               padding: const EdgeInsets.only(top: 2, bottom: 2),
@@ -721,6 +768,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
         ),
       ),
     );
+    return _compactButtons(narrow, bar);
   }
 
   Widget _toolBtn(IconData icon, DrawTool t, String label) {

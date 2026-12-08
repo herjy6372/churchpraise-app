@@ -187,7 +187,7 @@ class LocalBackupService {
         }
       }
       try {
-        await _reloadServices();
+        await _reloadServices(strict: true);
       } catch (_) {
         for (final e in snapshot.entries) {
           if (e.value == null) {
@@ -196,7 +196,7 @@ class LocalBackupService {
             await prefs.setString(e.key, e.value!);
           }
         }
-        await _reloadServices();
+        await _reloadServices(strict: false);
         throw const InvalidBackupException('백업 데이터의 형식이 올바르지 않아 복원하지 않았습니다.');
       }
 
@@ -344,10 +344,10 @@ class LocalBackupService {
     return RegExp(r'^[a-z0-9]{1,5}$').hasMatch(ext) ? '.$ext' : '';
   }
 
-  Future<void> _reloadServices() async {
-    await FavoritesService.instance.init();
-    await ContiService.instance.init();
-    await TagService.instance.init();
+  Future<void> _reloadServices({required bool strict}) async {
+    await FavoritesService.instance.init(strict: strict);
+    await ContiService.instance.init(strict: strict);
+    await TagService.instance.init(strict: strict);
     await HighlightService.instance.init();
     await ReadingPlanService.instance.init();
   }

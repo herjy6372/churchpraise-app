@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -19,6 +20,13 @@ class BackupTooLargeException implements Exception {
   String toString() =>
       '백업 데이터가 너무 커서 서버에 저장할 수 없습니다 (약 ${(bytes / 1024 / 1024).toStringAsFixed(1)}MB). '
       '설정의 \'파일로 백업\'을 이용해 주세요.';
+}
+
+/// 인터넷이 끊겼거나 서버가 제때 응답하지 않을 때
+class ServerUnreachableException implements Exception {
+  const ServerUnreachableException();
+  @override
+  String toString() => '서버에 연결할 수 없습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
 }
 
 class SyncService {
@@ -103,7 +111,8 @@ class SyncService {
     try {
       await user.reauthenticateWithCredential(await _googleCredential());
 
-      await _userDoc().delete();
+      final doc = _userDoc();
+      await _writeToServer((tx) => tx.delete(doc));
       await user.delete();
       try {
         await GoogleSignIn.instance.disconnect();
@@ -114,6 +123,32 @@ class SyncService {
       syncing.value = false;
     }
   }
+
+  static const _serverTimeout = Duration(seconds: 20);
+
+  /// 서버 작업을 정해진 시간 안에 끝내고, 연결 문제는 [ServerUnreachableException]으로 바꾼다
+  @visibleForTesting
+  static Future<T> withServer<T>(Future<T> Function() work,
+      {Duration timeout = _serverTimeout}) async {
+    try {
+      return await work().timeout(timeout);
+    } on TimeoutException {
+      throw const ServerUnreachableException();
+    } on FirebaseException catch (e) {
+      if (e.code == 'unavailable' || e.code == 'deadline-exceeded') {
+        throw const ServerUnreachableException();
+      }
+      rethrow;
+    }
+  }
+
+  /// 서버에 바로 쓴다. 일반 쓰기(set·delete)는 오프라인이면 기기에 쌓여 연결될 때까지 끝나지 않고
+  /// 나중에 더 새로운 백업을 덮어쓸 수 있어서, 오프라인이면 바로 실패하는 트랜잭션을 쓴다.
+  Future<void> _writeToServer(void Function(Transaction tx) write) =>
+      withServer(() => _firestore.runTransaction<void>(
+            (tx) async => write(tx),
+            timeout: _serverTimeout,
+          ));
 
   DocumentReference _userDoc() {
     final uid = _auth.currentUser!.uid;
@@ -162,10 +197,11 @@ class SyncService {
       if (size > maxServerBackupBytes) throw BackupTooLargeException(size);
 
       try {
-        await _userDoc().set({
-          ...fields,
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
+        final doc = _userDoc();
+        await _writeToServer((tx) => tx.set(doc, {
+              ...fields,
+              'updatedAt': FieldValue.serverTimestamp(),
+            }));
       } on FirebaseException catch (e) {
         // 계산보다 실제 문서가 커서 서버가 거절한 경우도 같은 안내로
         if (e.code == 'invalid-argument' &&
@@ -179,17 +215,21 @@ class SyncService {
     }
   }
 
-  Future<void> restore() async {
-    if (_auth.currentUser == null) return;
+  /// 서버 백업으로 복원한다. 서버에 백업이 없으면 아무것도 바꾸지 않고 false.
+  Future<bool> restore() async {
+    if (_auth.currentUser == null) return false;
     syncing.value = true;
     try {
-      final snap = await _userDoc().get();
-      if (!snap.exists) return;
+      // 기기에 남은 예전 사본이 아니라 서버의 최신 백업을 읽는다
+      final snap = await withServer(
+          () => _userDoc().get(const GetOptions(source: Source.server)));
+      if (!snap.exists) return false;
       final data = snap.data();
       if (data is! Map<String, dynamic>) {
         throw const InvalidBackupException('서버 백업 데이터의 형식이 올바르지 않아 복원하지 않았습니다.');
       }
       await applyBackupData(data);
+      return true;
     } finally {
       syncing.value = false;
     }
@@ -243,7 +283,7 @@ class SyncService {
       if (v is String) await prefs.setString(e.value, v);
     }
     try {
-      await _reloadServices();
+      await _reloadServices(strict: true);
     } catch (_) {
       for (final e in snapshot.entries) {
         if (e.value == null) {
@@ -252,7 +292,7 @@ class SyncService {
           await prefs.setString(e.key, e.value!);
         }
       }
-      await _reloadServices();
+      await _reloadServices(strict: false);
       throw const InvalidBackupException('서버 백업 데이터의 형식이 올바르지 않아 복원하지 않았습니다.');
     }
 
@@ -271,10 +311,10 @@ class SyncService {
     }
   }
 
-  static Future<void> _reloadServices() async {
-    await FavoritesService.instance.init();
-    await ContiService.instance.init();
-    await TagService.instance.init();
+  static Future<void> _reloadServices({required bool strict}) async {
+    await FavoritesService.instance.init(strict: strict);
+    await ContiService.instance.init(strict: strict);
+    await TagService.instance.init(strict: strict);
     await HighlightService.instance.init();
     await ReadingPlanService.instance.init();
   }

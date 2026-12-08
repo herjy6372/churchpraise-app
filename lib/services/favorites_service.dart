@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/read_entries.dart';
 
 class FavoritesService {
   static final instance = FavoritesService._();
@@ -13,17 +14,24 @@ class FavoritesService {
   // Map<songId (e.g. "h_45" or "c_1"), DateTime>
   final favorites = ValueNotifier<Map<String, DateTime>>({});
 
-  Future<void> init() async {
+  /// [strict]이면 읽을 수 없는 데이터에서 예외를 던진다 (복원 데이터 검사용).
+  /// 아니면 읽을 수 있는 항목만 살리고, 원본은 '<키>_corrupt'에 남겨 앱이 항상 시작되게 한다.
+  Future<void> init({bool strict = false}) async {
     _prefs = await SharedPreferences.getInstance();
-    _load();
+    await _load(strict);
     await _migrateOldFormat();
   }
 
-  void _load() {
+  Future<void> _load(bool strict) async {
     final raw = _prefs.getString(_key);
-    if (raw == null) return;
-    final map = jsonDecode(raw) as Map<String, dynamic>;
-    favorites.value = map.map((k, v) => MapEntry(k, DateTime.parse(v as String)));
+    final result = <String, DateTime>{};
+    if (raw != null) {
+      final damaged = !readEntries(strict, () {
+        return (jsonDecode(raw) as Map<String, dynamic>).entries;
+      }, (e) => result[e.key] = DateTime.parse(e.value as String));
+      if (damaged) await _prefs.setString('${_key}_corrupt', raw);
+    }
+    favorites.value = result;
   }
 
   // Migrate old format: bare int keys "45" → "h_45"

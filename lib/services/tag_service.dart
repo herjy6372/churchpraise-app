@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/hymn_data.dart';
+import '../utils/read_entries.dart';
 
 class TagService {
   static final instance = TagService._();
@@ -23,9 +24,11 @@ class TagService {
   // Map<songId, Map<category, value>>
   final tags = ValueNotifier<Map<String, Map<String, String>>>({});
 
-  Future<void> init() async {
+  /// [strict]이면 읽을 수 없는 데이터에서 예외를 던진다 (복원 데이터 검사용).
+  /// 아니면 읽을 수 있는 항목만 살리고, 원본은 '<키>_corrupt'에 남겨 앱이 항상 시작되게 한다.
+  Future<void> init({bool strict = false}) async {
     _prefs = await SharedPreferences.getInstance();
-    _load();
+    await _load(strict);
     await _applyDefaults();
     await _applyDefaultsV3();
     await _applyDefaultsV4();
@@ -37,16 +40,29 @@ class TagService {
     await _syncTimeSignatures();
   }
 
-  void _load() {
+  Future<void> _load(bool strict) async {
     final raw = _prefs.getString(_key);
-    if (raw == null) return;
-    final outer = jsonDecode(raw) as Map<String, dynamic>;
-    tags.value = outer.map(
-      (songId, inner) => MapEntry(
-        songId,
-        (inner as Map<String, dynamic>).map((k, v) => MapEntry(k, v as String)),
-      ),
-    );
+    final result = <String, Map<String, String>>{};
+    var damaged = false;
+    if (raw != null) {
+      damaged = !readEntries(strict, () {
+        return (jsonDecode(raw) as Map<String, dynamic>).entries;
+      }, (e) {
+        result[e.key] = (e.value as Map<String, dynamic>)
+            .map((k, v) => MapEntry(k, v as String));
+      });
+      if (damaged) await _prefs.setString('${_key}_corrupt', raw);
+    }
+    tags.value = result;
+    // 저장된 태그가 없거나 깨졌으면 기본 박자 태그를 처음부터 다시 채운다
+    if (raw == null || damaged) {
+      for (final k in const [
+        _initKey, _initKeyV3, _initKeyV4, _initKeyV5, _initKeyV6,
+        _initKeyV7, _initKeyV8, _initKeyV9, _timeSignatureSyncKey,
+      ]) {
+        await _prefs.remove(k);
+      }
+    }
   }
 
   // Load HymnData.timeSignatures as default 박자 tags (first launch only)

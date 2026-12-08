@@ -253,10 +253,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (confirmed != true) return;
     try {
-      await SyncService.instance.restore();
+      final restored = await SyncService.instance.restore();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('복원 완료!')),
+          SnackBar(content: Text(restored ? '복원 완료!' : '서버에 저장된 백업이 없습니다.')),
         );
         setState(() {});
       }
