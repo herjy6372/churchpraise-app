@@ -2,12 +2,13 @@
 
 **성경&찬양** — 교회 예배·찬양팀을 위한 성경 · 새찬송가 & CCM 악보 뷰어 앱 (Flutter, Android / iOS).
 
-- 현재 버전 1.6.8 (빌드 23) · Google Play 비공개 테스트 · 스토어 카테고리: 도서/참고자료
+- 현재 버전 1.7.0 (빌드 24) · Google Play 비공개 테스트(프로덕션 출시 준비 중) · 스토어 카테고리: 도서/참고자료
 
 ## 최근 업데이트
 
 | 버전 | 날짜 | 내용 | 상태 |
 |---|---|---|---|
+| 1.7.0 (빌드 24) | 2026.12.13 | 영어 성경 WEB(World English Bible)·ASV(American Standard Version) 추가(eBible.org 퍼블릭 도메인 본문, 비교 보기·영어 장절 검색 지원), 앱을 시작할 때만 나오는 Google AdMob 앱 오프닝 광고(설치 첫날 없음·4시간에 한 번·4초 안에 못 받으면 건너뜀, 다른 앱에서 돌아올 때는 없음), 홈 화면에 닫을 수 있는 정식 출시 안내 배너 | 빌드 완료 |
 | 1.6.8 (빌드 23) | 2026.12.09 | 오류 수정: 악보를 빠르게 넘길 때 필기가 다음 곡의 필기를 덮어쓰던 문제, 휴대폰에서 필기 도구 버튼이 잘리던 문제, 악보 형광펜이 펜처럼 그려지던 문제, 저장 데이터가 손상되면 앱이 시작되지 않던 문제, 서버 백업·복원의 오프라인 처리와 안내 | 출시 |
 | 1.6.7 (빌드 22) | 2026.12.06 | 홈 화면 제목 옆에 시즌 인사 배지 추가: 12/1~25에는 밤하늘에서 베들레헴 별이 날아와 구유의 아기 예수를 비추는 성탄 애니메이션('Merry Christmas'·'기쁘다 구주 오셨네'), 12/26~1/15에는 불꽃놀이와 'Happy New Year 2027' 인사, 누르면 말씀(누가복음 2:11·민수기 6:24) 표시 | 출시 |
 | 1.6.6 (빌드 21) | 2026.12.06 | 안정성·보안 개선: 서버 복원 데이터 검증(정해진 항목만 반영, 읽을 수 없는 형식이면 원래 값 유지), 큰 파일을 추가·백업·복원할 때 화면이 멈추지 않도록 파일 복사를 백그라운드로, 내 악보 확장자 검사, 네트워크 오류에도 로그아웃이 확실히 되도록 수정 | 출시 |
@@ -40,7 +41,7 @@
 
 ## Google Play 스토어 이미지
 
-Play Console 스토어 등록정보에 올린 이미지는 [`docs/play-store/`](docs/play-store)에 보관합니다 (v1.5.0에서 교체, 스크린샷·그래픽 이미지는 v1.6.8까지 그대로 사용).
+Play Console 스토어 등록정보에 올린 이미지는 [`docs/play-store/`](docs/play-store)에 보관합니다 (v1.5.0에서 교체, 스크린샷·그래픽 이미지는 v1.7.0까지 그대로 사용).
 
 > 🎄 **크리스마스 시즌 (2026.12~):** 앱 아이콘은 [`docs/icons/store_icon_512_christmas.png`](docs/icons/store_icon_512_christmas.png)(눈 덮인 성경)로 교체해 게시했습니다. 시즌이 끝나면 아래 `store_icon_512.png`로 되돌립니다 (Play Console 애셋 목록에도 남아 있음).
 
@@ -97,9 +98,12 @@ PORTFOLIO.md                  프로젝트 상세 소개·작업 과정
 | `assets/bible/ko_rev.json` | 개역개정 (기본) | 대한성서공회 저작권 |
 | `assets/bible/ko_krv.json` | 개역한글 | [thiagobodruk/bible](https://github.com/thiagobodruk/bible)의 `ko_krv.json`을 변환 |
 | `assets/bible/en_kjv.json` | KJV | 같은 저장소의 `en_kjv.json`을 변환 |
+| `assets/bible/en_web.json` | WEB | [eBible.org](https://ebible.org/find/details.php?id=engwebp)의 VPL 텍스트(`eng-web_vpl.txt`)를 변환, 퍼블릭 도메인 |
+| `assets/bible/en_asv.json` | ASV | eBible.org의 `eng-asv_vpl.txt`를 변환, 퍼블릭 도메인 |
 
 ```bash
 python3 tool/convert_bible.py <원본.json> assets/bible/ko_krv.json
+python3 tool/convert_bible.py eng-web_vpl.txt assets/bible/en_web.json   # .txt는 eBible VPL 형식으로 읽음
 ```
 
 릴리스 서명 파일(`android/key.properties`, `android/app/upload-keystore.jks`)도 포함되지 않습니다.

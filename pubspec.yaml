@@ -2,7 +2,7 @@ name: churchpraise
 description: "성경&찬양 - 성경, 새찬송가, 예배문 & 악보 뷰어"
 publish_to: 'none'
 
-version: 1.6.8+23
+version: 1.7.0+24
 
 environment:
   sdk: ^3.11.5
@@ -22,6 +22,7 @@ dependencies:
   http: ^1.2.0
   scrollable_positioned_list: ^0.3.8
   archive: ^4.7.1
+  google_mobile_ads: ^9.3.0
 
 dev_dependencies:
   flutter_test:
@@ -49,3 +50,5 @@ flutter:
     - assets/bible/ko_rev.json
     - assets/bible/ko_krv.json
     - assets/bible/en_kjv.json
+    - assets/bible/en_web.json
+    - assets/bible/en_asv.json

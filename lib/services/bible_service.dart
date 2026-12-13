@@ -7,7 +7,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 enum BibleVersion {
   krvRevised('ko_rev', '개역개정', 'assets/bible/ko_rev.json'),
   krv('ko_krv', '개역한글', 'assets/bible/ko_krv.json'),
-  kjv('en_kjv', 'KJV', 'assets/bible/en_kjv.json');
+  kjv('en_kjv', 'KJV', 'assets/bible/en_kjv.json'),
+  web('en_web', 'WEB', 'assets/bible/en_web.json'),
+  asv('en_asv', 'ASV', 'assets/bible/en_asv.json');
 
   final String id;
   final String label;
@@ -19,7 +21,12 @@ enum BibleVersion {
         BibleVersion.krvRevised => '개정',
         BibleVersion.krv => '한글',
         BibleVersion.kjv => 'KJV',
+        BibleVersion.web => 'WEB',
+        BibleVersion.asv => 'ASV',
       };
+
+  /// 영어 역본 (영어 책 이름으로 장절 검색)
+  bool get isEnglish => id.startsWith('en_');
 
   static BibleVersion fromId(String? id) => BibleVersion.values.firstWhere(
         (v) => v.id == id,
@@ -300,7 +307,7 @@ class BibleService {
 
   /// 장절 검색어의 책 이름과 일치하는 책을 찾습니다.
   /// 한글 이름(창, 창세기 등)은 모든 역본에서, 영어 이름(John, Jn 등)은
-  /// KJV를 선택했을 때만 인식합니다. 결과는 항상 현재 역본의 책입니다.
+  /// 영어 역본(KJV·WEB·ASV)을 선택했을 때만 인식합니다. 결과는 항상 현재 역본의 책입니다.
   List<BibleBook> _matchBooks(String bookQuery) {
     final ko = bookQuery.replaceAll(' ', '');
     if (RegExp(r'[가-힣]').hasMatch(ko)) {
@@ -310,7 +317,7 @@ class BibleService {
       if (exact.isNotEmpty) return exact;
       return _books.where((b) => b.name.startsWith(ko)).toList();
     }
-    if (version.value != BibleVersion.kjv) return const [];
+    if (!version.value.isEnglish) return const [];
 
     final token = _normalizeBookToken(bookQuery);
     if (!RegExp(r'[a-z]').hasMatch(token)) return const [];

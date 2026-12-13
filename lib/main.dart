@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
+import 'services/app_open_ad_service.dart';
 import 'services/app_settings.dart';
 import 'services/favorites_service.dart';
 import 'services/conti_service.dart';
@@ -29,6 +32,8 @@ void main() async {
     DeviceOrientation.landscapeRight,
   ]);
   runApp(const ChurchPraiseApp());
+  // 앱을 켤 때만 광고 (기다리지 않음: 광고가 늦거나 실패해도 앱은 바로 쓸 수 있게)
+  unawaited(AppOpenAdService.showOnLaunch());
 }
 
 class ChurchPraiseApp extends StatelessWidget {

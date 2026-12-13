@@ -3,6 +3,10 @@
         android:label="성경&amp;찬양"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- AdMob 앱 ID (성경&찬양 Android) -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-7570680889732004~8488513342"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

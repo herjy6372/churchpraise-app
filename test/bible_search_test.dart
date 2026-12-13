@@ -46,6 +46,14 @@ void main() {
       expect(service.search('love'), isEmpty);
     });
 
+    test('WEB·ASV: 영어 장절 검색이 각 역본 본문을 반환', () async {
+      await service.setVersion(BibleVersion.web);
+      expect(service.search('John 3:16').single.text, contains('only born Son'));
+      await service.setVersion(BibleVersion.asv);
+      expect(service.search('Ps 23:1').single.text, contains('Jehovah is my shepherd'));
+      expect(service.search('요 3:16').single.text, contains('only begotten Son'));
+    });
+
     test('KJV: 영어 장절·본문 검색은 KJV 본문만 반환', () async {
       await service.setVersion(BibleVersion.kjv);
 

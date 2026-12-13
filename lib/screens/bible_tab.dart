@@ -303,6 +303,10 @@ class _BibleTabState extends State<BibleTab> {
         return '1961년판';
       case BibleVersion.kjv:
         return 'King James Version (영어)';
+      case BibleVersion.web:
+        return 'World English Bible (영어, 현대어)';
+      case BibleVersion.asv:
+        return 'American Standard Version (영어, 1901년판)';
     }
   }
 

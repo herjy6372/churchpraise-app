@@ -36,6 +36,11 @@ class Credits {
       url: 'https://bibletoppt.com/hymn/sheet-music',
     ),
     CreditItem(
+      icon: Icons.translate,
+      title: '영어 성경 WEB·ASV',
+      source: 'eBible.org (퍼블릭 도메인)',
+    ),
+    CreditItem(
       icon: Icons.code,
       title: '기타 기능 제작',
       source: '개발자(Terablack)',

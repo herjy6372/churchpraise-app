@@ -15,6 +15,7 @@ import '../services/score_service.dart';
 import '../services/tag_service.dart';
 import '../services/sync_service.dart';
 import '../widgets/tag_editor_sheet.dart';
+import '../widgets/launch_notice_banner.dart';
 import '../widgets/seasonal_greeting.dart';
 import 'bible_tab.dart';
 import 'conti_editor_screen.dart';
@@ -395,8 +396,8 @@ class _HomeScreenState extends State<HomeScreen> {
     switch (_currentIndex) {
       case 0:
         final version = BibleService.instance.version.value;
-        if (version == BibleVersion.kjv) {
-          return 'KJV 말씀 또는 장절 검색 (예: John 3:16, love)...';
+        if (version.isEnglish) {
+          return '${version.label} 말씀 또는 장절 검색 (예: John 3:16, love)...';
         }
         return '${version.label} 말씀 또는 장절 검색 (예: 요 3:16, 사랑)...';
       case 1:
@@ -486,6 +487,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: Column(
         children: [
+          // 정식 출시 안내 (닫으면 다시 보이지 않음)
+          const LaunchNoticeBanner(),
           // 검색바
           if (_showSearchAndFilter) ...[
             Container(
@@ -549,7 +552,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: IndexedStack(
               index: _currentIndex,
               children: [
-                // 0: 성경 (개역개정 기본, 개역한글·KJV 선택)
+                // 0: 성경 (개역개정 기본, 개역한글·KJV·WEB·ASV 선택)
                 BibleTab(searchQuery: _searchQuery),
                 // 1: 새찬송가
                 _SongTabView(
