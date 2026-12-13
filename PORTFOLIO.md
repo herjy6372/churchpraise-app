@@ -889,4 +889,25 @@ pubspec.yaml                           # [변경] 버전 1.7.0+24, google_mobile
 ### 🌏 7) 프로덕션 출시 제출 (2026.12.14)
 - 프로덕션 트랙에 출시 국가 **대한민국** 추가, 비공개 테스트에 올린 App Bundle 24(1.7.0)를 라이브러리에서 가져와 프로덕션 버전 생성(전체 출시)
 - 출시 노트: 정식 출시 안내, 주요 기능, 앱 시작 시에만 광고 표시
-- Google **검토 제출** — 승인 후 관리형 게시에서 게시하면 스토어에 공개
+- Google **검토 제출** — 승인 후 관리형 게시에서 게시하면 스토어에 공개 → 2026.12.14 프로덕션 출시(설치 16회)
+
+## 🩹 24. v1.7.1 업데이트 (빌드 25) — 출시 빌드 시작 즉시 종료 수정
+
+### 🔍 1) 문제
+- 1.7.0을 Play에서 설치하면 실행하자마자 종료됨 (Galaxy Tab SM-X730, Android 17에서 확인)
+- 로그: `Failed to create an instance of androidx.work.impl.WorkDatabase` — 앱 시작 시 `androidx.startup`이 WorkManager를 초기화하다 실패
+- 원인: AdMob SDK가 쓰는 WorkManager의 Room DB(`WorkDatabase_Impl`)는 리플렉션으로 생성되는데, 출시 빌드의 R8 코드 축소가 그 생성자를 지움. 디버그 빌드로만 확인해서 놓침
+
+### ✅ 2) 해결
+- `android/app/proguard-rules.pro`에 `-keep class * extends androidx.room.RoomDatabase { <init>(); }` 추가 (Flutter Gradle 플러그인이 자동으로 읽음)
+- 에뮬레이터에서 출시 빌드로 검증: 규칙 없이는 같은 오류로 종료, 규칙을 넣으면 정상 실행
+
+### 🗂 3) 변경된 파일
+```
+android/app/proguard-rules.pro   # [신규] Room DB 생성자 keep 규칙
+pubspec.yaml                     # [변경] 버전 1.7.1+25
+```
+
+### 🚀 4) 출시 (2026.12.14)
+- 난독화한 릴리스 App Bundle(310.7MB) 빌드, 업로드 키 서명 확인 → 프로덕션 트랙에 **100% 전체 출시**로 검토 제출 (비공개 테스트 사용자도 더 높은 버전 25를 받음)
+- 교훈: 출시 전에는 반드시 **출시 빌드**를 실기기·에뮬레이터에서 실행해 확인
