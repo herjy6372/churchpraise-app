@@ -20,33 +20,34 @@ void main() {
     test('12월 26일~31일은 다음 해 새해 인사', () {
       final s = seasonFor(DateTime(2026, 12, 26))!;
       expect(s.kind, SeasonKind.yearEnd);
-      expect(s.messages.first, 'Happy New Year 2027');
+      expect(s.messages.first, 'Happy New Year!');
+      expect(s.newYear, 2027);
       expect(
         seasonFor(DateTime(2026, 12, 31, 23, 59))!.kind,
         SeasonKind.yearEnd,
       );
     });
 
-    test('1월 1일~15일은 그해 새해 인사', () {
+    test('1월 1일~9일은 그해 새해 인사', () {
       final s = seasonFor(DateTime(2027, 1, 1))!;
       expect(s.kind, SeasonKind.newYear);
-      expect(s.messages, ['Happy New Year 2027', '새해 복 많이 받으세요']);
+      expect(s.messages, ['Happy New Year!', '새해 복 많이 받으세요']);
       expect(
-        seasonFor(DateTime(2027, 1, 15, 23, 59))!.kind,
+        seasonFor(DateTime(2027, 1, 9, 23, 59))!.kind,
         SeasonKind.newYear,
       );
     });
 
     test('좁은 배지용 두 줄 나누기', () {
       expect(twoLines('Merry Christmas'), 'Merry\nChristmas');
-      expect(twoLines('Happy New Year 2027'), 'Happy New\nYear 2027');
+      expect(twoLines('Happy New Year!'), 'Happy New\nYear!');
       expect(twoLines('한 해 동안 감사했어요'), '한 해 동안\n감사했어요');
       expect(twoLines('새해 복 많이 받으세요'), '새해 복 많이\n받으세요');
       expect(twoLines('기쁘다 구주 오셨네').split('\n').length, 2);
     });
 
     test('그 밖의 기간에는 보이지 않음', () {
-      expect(seasonFor(DateTime(2027, 1, 16)), isNull);
+      expect(seasonFor(DateTime(2027, 1, 10)), isNull);
       expect(seasonFor(DateTime(2027, 6, 1)), isNull);
       expect(seasonFor(DateTime(2027, 11, 30)), isNull);
     });
@@ -92,7 +93,7 @@ void main() {
 
   testWidgets('새해 배지와 기간 밖에는 아무것도 없음', (tester) async {
     await pumpBadge(tester, DateTime(2027, 1, 1));
-    expect(find.text('Happy New Year 2027'), findsOneWidget);
+    expect(find.text('Happy New Year!'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
 
     await pumpBadge(tester, DateTime(2027, 3, 1));

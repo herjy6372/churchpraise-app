@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 ///
 /// - 12월 1일 ~ 12월 25일: 베들레헴 별이 날아와 구유의 아기 예수를 비추는 성탄 애니메이션
 /// - 12월 26일 ~ 12월 31일: 불꽃놀이와 함께 다가오는 새해 인사
-/// - 1월 1일 ~ 1월 15일: 불꽃놀이와 함께 새해 인사
+/// - 1월 1일 ~ 1월 9일: 불꽃놀이와 함께 새해 인사
 /// - 그 밖의 기간에는 아무것도 보이지 않는다
 enum SeasonKind { christmas, yearEnd, newYear }
 
@@ -48,16 +48,16 @@ SeasonInfo? seasonFor(DateTime date) {
     return SeasonInfo(
       kind: SeasonKind.yearEnd,
       newYear: y,
-      messages: ['Happy New Year $y', '한 해 동안 감사했어요'],
+      messages: ['Happy New Year!', '한 해 동안 감사했어요'],
       verse: '여호와는 네게 복을 주시고 너를 지키시기를 원하며 (민수기 6:24)',
     );
   }
-  if (m == 1 && d <= 15) {
+  if (m == 1 && d <= 9) {
     final y = date.year;
     return SeasonInfo(
       kind: SeasonKind.newYear,
       newYear: y,
-      messages: ['Happy New Year $y', '새해 복 많이 받으세요'],
+      messages: ['Happy New Year!', '새해 복 많이 받으세요'],
       verse: '여호와는 네게 복을 주시고 너를 지키시기를 원하며 (민수기 6:24)',
     );
   }
