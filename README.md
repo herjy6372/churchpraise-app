@@ -2,12 +2,13 @@
 
 **성경&찬양** — 교회 예배·찬양팀을 위한 성경 · 새찬송가 & CCM 악보 뷰어 앱 (Flutter, Android / iOS).
 
-- 현재 버전 1.7.1 (빌드 25) · Google Play 프로덕션 출시(2026.12.14, 대한민국) · 비공개 테스트 운영 중 · 스토어 카테고리: 도서/참고자료
+- 현재 버전 1.7.1 (빌드 25) · Google Play 프로덕션 출시(2026.12.14, 대한민국) · 1.7.2 검토 제출(12/26 게시 예정) · 비공개 테스트 운영 중 · 스토어 카테고리: 도서/참고자료
 
 ## 최근 업데이트
 
 | 버전 | 날짜 | 내용 | 상태 |
 |---|---|---|---|
+| 1.7.2 (빌드 26) | 2026.12.20 | 새해 인사 기간을 12/26~1/9로 조정하고 문구를 'Happy New Year!'로 변경, 새해 앱 아이콘(성경책 둘레에 불꽃놀이·반짝이) — 12/26 게시 예정, 1/10에 원래 아이콘으로 되돌린 1.7.3 출시 예정 | 검토 제출 |
 | 1.7.1 (빌드 25) | 2026.12.14 | 출시 빌드에서 앱이 시작하자마자 종료되던 문제 수정(R8 코드 축소가 광고 SDK가 쓰는 WorkManager의 Room DB 생성자를 지움 → `android/app/proguard-rules.pro` keep 규칙 추가) | 출시 |
 | 1.7.0 (빌드 24) | 2026.12.13 | 영어 성경 WEB(World English Bible)·ASV(American Standard Version) 추가(eBible.org 퍼블릭 도메인 본문, 비교 보기·영어 장절 검색 지원), 앱을 시작할 때만 나오는 Google AdMob 앱 오프닝 광고(설치 첫날 없음·4시간에 한 번·4초 안에 못 받으면 건너뜀, 다른 앱에서 돌아올 때는 없음), 홈 화면에 닫을 수 있는 정식 출시 안내 배너 | 출시 |
 | 1.6.8 (빌드 23) | 2026.12.09 | 오류 수정: 악보를 빠르게 넘길 때 필기가 다음 곡의 필기를 덮어쓰던 문제, 휴대폰에서 필기 도구 버튼이 잘리던 문제, 악보 형광펜이 펜처럼 그려지던 문제, 저장 데이터가 손상되면 앱이 시작되지 않던 문제, 서버 백업·복원의 오프라인 처리와 안내 | 출시 |
@@ -45,6 +46,8 @@
 Play Console 스토어 등록정보에 올린 이미지는 [`docs/play-store/`](docs/play-store)에 보관합니다 (v1.5.0에서 교체, 스크린샷·그래픽 이미지는 v1.7.1까지 그대로 사용).
 
 > 🎄 **크리스마스 시즌 (2026.12~):** 앱 아이콘은 [`docs/icons/store_icon_512_christmas.png`](docs/icons/store_icon_512_christmas.png)(눈 덮인 성경)로 교체해 게시했습니다. 시즌이 끝나면 아래 `store_icon_512.png`로 되돌립니다 (Play Console 애셋 목록에도 남아 있음).
+>
+> 🎆 **새해 시즌 (2026.12.26 ~ 2027.1.9):** 스토어 아이콘을 [`docs/icons/store_icon_512_newyear.png`](docs/icons/store_icon_512_newyear.png)(불꽃놀이)로 바꾸고, 1/10에 `store_icon_512.png`로 되돌립니다. 앱 아이콘 원본은 [`docs/icons/newyear/`](docs/icons/newyear)·[`docs/icons/christmas/`](docs/icons/christmas)에, 새해 아이콘 생성 스크립트는 [`tool/newyear_icon.py`](tool/newyear_icon.py)에 있습니다.
 
 | 폴더 | 파일 | 크기 | Play Console 항목 |
 |---|---|---|---|
