@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # pubspec.lock은 Flutter 3.50.x로 만들어졌다. 올릴 때 함께 맞출 것.
+          flutter-version: 3.50.3
+          cache: true
+
+      # 악보 PDF(assets/hymns_pdf/)와 성경 본문(assets/bible/*.json)은 저작권 문제로
+      # 저장소에 없다. pubspec.yaml에 적힌 에셋이 없으면 flutter test가 에셋 번들을
+      # 만들지 못하므로, CI에서만 없는 폴더는 빈 폴더로 만들고 없는 파일 항목은 지운다.
+      # 데이터가 필요한 테스트는 파일이 없으면 스스로 건너뛴다.
+      - name: Stub out assets that are not in the repository
+        run: |
+          grep -E '^    - assets/' pubspec.yaml | sed 's/^    - //' | while read -r asset; do
+            if [[ "$asset" == */ ]]; then
+              [ -d "$asset" ] || { echo "empty dir: $asset"; mkdir -p "$asset"; }
+            elif [ ! -e "$asset" ]; then
+              echo "dropped from pubspec: $asset"
+              sed -i "\#^    - ${asset}\$#d" pubspec.yaml
+            fi
+          done
+
+      - run: flutter pub get --enforce-lockfile
+
+      # 현재 Flutter에서 package:flutter/material.dart 가져오기가 deprecated(info)로
+      # 표시되므로 info는 실패로 치지 않는다. warning과 error는 실패한다.
+      - run: flutter analyze --no-fatal-infos
+
+      - run: flutter test

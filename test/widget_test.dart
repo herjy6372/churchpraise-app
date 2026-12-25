@@ -2,6 +2,8 @@
 // 루트 위젯(ChurchPraiseApp)은 Firebase 초기화에 의존하므로,
 // 외부 의존성이 없는 정적 데이터 로직을 검증한다.
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,7 +16,12 @@ void main() {
   // BibleService는 마지막으로 선택한 역본을 SharedPreferences에서 읽음
   SharedPreferences.setMockInitialValues({});
 
-  group('BibleService', () {
+  // 성경 데이터(assets/bible/*.json)는 저작권 문제로 저장소에 없으므로,
+  // 기본 역본(개역개정) 파일이 있을 때만 실행한다.
+  group('BibleService',
+      skip: File(BibleVersion.krvRevised.assetPath).existsSync()
+          ? false
+          : '성경 데이터 없음', () {
     test('개역개정 66권 전체(구약 39권, 신약 27권)가 정상 로드된다', () async {
       await BibleService.instance.ensureLoaded();
       expect(BibleService.instance.books.length, 66);
