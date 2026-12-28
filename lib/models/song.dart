@@ -1,3 +1,5 @@
+import '../l10n.dart';
+
 class Song {
   final String id;
   final String title;
@@ -19,6 +21,6 @@ class Song {
 
   bool get isPdf => assetPath.toLowerCase().endsWith('.pdf');
 
-  String get shortLabel => isHymn ? '${hymnNumber!}장' : title;
+  String get shortLabel => isHymn ? tr('${hymnNumber!}장', 'No. ${hymnNumber!}') : title;
 }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../data/tag_definitions.dart';
+import '../l10n.dart';
 
 class FilterSheet extends StatefulWidget {
   final Map<String, String> activeFilters;
@@ -66,7 +67,7 @@ class _FilterSheetState extends State<FilterSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               child: Row(
                 children: [
-                  Text('필터',
+                  Text(tr('필터', 'Filters'),
                       style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -91,7 +92,7 @@ class _FilterSheetState extends State<FilterSheet> {
                   TextButton(
                     onPressed: () =>
                         setState(() => _filters = {}),
-                    child: const Text('초기화'),
+                    child: Text(tr('초기화', 'Reset')),
                   ),
                 ],
               ),
@@ -105,7 +106,7 @@ class _FilterSheetState extends State<FilterSheet> {
                 children: [
                   // 즐겨찾기
                   SwitchListTile(
-                    title: const Text('⭐ 즐겨찾기만 보기',
+                    title: Text(tr('⭐ 즐겨찾기만 보기', '⭐ Favorites only'),
                         style: TextStyle(fontWeight: FontWeight.w600)),
                     value: _favoritesOnly,
                     onChanged: (v) => setState(() => _favoritesOnly = v),
@@ -118,7 +119,7 @@ class _FilterSheetState extends State<FilterSheet> {
                       padding: const EdgeInsets.only(top: 14, bottom: 8),
                       child: Row(
                         children: [
-                          Text(category,
+                          Text(tagLabel(category),
                               style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   color: cs.onSurface)),
@@ -141,7 +142,7 @@ class _FilterSheetState extends State<FilterSheet> {
                       children: TagDefinitions.optionsFor(category).map((opt) {
                         final selected = _filters[category] == opt;
                         return FilterChip(
-                          label: Text(opt),
+                          label: Text(tagLabel(opt)),
                           selected: selected,
                           showCheckmark: false,
                           onSelected: (_) => _toggleValue(category, opt),
@@ -176,7 +177,7 @@ class _FilterSheetState extends State<FilterSheet> {
                       Navigator.pop(context);
                       widget.onApply(_filters, _favoritesOnly);
                     },
-                    child: Text(total == 0 ? '필터 없이 보기' : '필터 적용 ($total개)'),
+                    child: Text(total == 0 ? tr('필터 없이 보기', 'Show all') : tr('필터 적용 ($total개)', 'Apply filters ($total)')),
                   ),
                 ),
               ),

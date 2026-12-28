@@ -8,6 +8,7 @@ import '../services/local_backup_service.dart';
 import '../services/sync_service.dart';
 import '../utils/safe_link.dart';
 import '../data/credits.dart';
+import '../l10n.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -134,7 +135,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   Icon(Icons.check_circle, size: 12, color: Colors.green.shade600),
                   const SizedBox(width: 3),
-                  Text('최신 버전', style: TextStyle(fontSize: 11, color: Colors.green.shade700, fontWeight: FontWeight.w600)),
+                  Text(tr('최신 버전', 'Up to date'), style: TextStyle(fontSize: 11, color: Colors.green.shade700, fontWeight: FontWeight.w600)),
                 ],
               ),
             ),
@@ -159,7 +160,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Icon(Icons.system_update, size: 12, color: Colors.orange.shade700),
                   const SizedBox(width: 3),
                   Text(
-                    _storeVersion != null ? '${_storeVersion!} 업데이트' : '업데이트 있음',
+                    _storeVersion != null ? tr('${_storeVersion!} 업데이트', 'Update to ${_storeVersion!}') : tr('업데이트 있음', 'Update available'),
                     style: TextStyle(fontSize: 11, color: Colors.orange.shade800, fontWeight: FontWeight.w600),
                   ),
                 ],
@@ -196,12 +197,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       // 사용자가 로그인 창을 닫은 경우는 안내하지 않음
       if (e.code == GoogleSignInExceptionCode.canceled || !mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Google 로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.')),
+        SnackBar(content: Text(tr('Google 로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.', 'Google sign-in failed. Please try again later.'))),
       );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('로그인 실패: $e')),
+          SnackBar(content: Text(tr('로그인 실패: $e', 'Sign-in failed: $e'))),
         );
       }
     }
@@ -213,7 +214,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await _loadLastBackup();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('백업 완료!')),
+          SnackBar(content: Text(tr('백업 완료!', 'Backup complete!'))),
         );
       }
     } on BackupTooLargeException catch (e) {
@@ -221,11 +222,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final useFile = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
-          title: const Text('서버에 백업할 수 없어요'),
-          content: Text('$e\n\n파일로 백업은 크기 제한 없이 내 악보 파일까지 함께 저장합니다.'),
+          title: Text(tr('서버에 백업할 수 없어요', 'Could not back up to the server')),
+          content: Text(tr('$e\n\n파일로 백업은 크기 제한 없이 내 악보 파일까지 함께 저장합니다.', '$e\n\nBacking up to a file has no size limit and includes your score files.')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('닫기')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('파일로 백업')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('닫기', 'Close'))),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('파일로 백업', 'Back up to file'))),
           ],
         ),
       );
@@ -233,7 +234,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('백업 실패: $e')),
+          SnackBar(content: Text(tr('백업 실패: $e', 'Backup failed: $e'))),
         );
       }
     }
@@ -243,11 +244,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('데이터 복원'),
-        content: const Text('현재 기기의 데이터가 백업 데이터로 덮어씌워집니다. 계속하시겠습니까?'),
+        title: Text(tr('데이터 복원', 'Restore data')),
+        content: Text(tr('현재 기기의 데이터가 백업 데이터로 덮어씌워집니다. 계속하시겠습니까?', 'The data on this device will be overwritten with the backup. Continue?')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('복원')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('취소', 'Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('복원', 'Restore'))),
         ],
       ),
     );
@@ -256,14 +257,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final restored = await SyncService.instance.restore();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(restored ? '복원 완료!' : '서버에 저장된 백업이 없습니다.')),
+          SnackBar(content: Text(restored ? tr('복원 완료!', 'Restore complete!') : tr('서버에 저장된 백업이 없습니다.', 'There is no backup on the server.'))),
         );
         setState(() {});
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('복원 실패: $e')),
+          SnackBar(content: Text(tr('복원 실패: $e', 'Restore failed: $e'))),
         );
       }
     }
@@ -275,13 +276,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       if (saved) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('백업 파일을 저장했습니다.')),
+          SnackBar(content: Text(tr('백업 파일을 저장했습니다.', 'Backup file saved.'))),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('파일 백업 실패: $e')),
+          SnackBar(content: Text(tr('파일 백업 실패: $e', 'File backup failed: $e'))),
         );
       }
     }
@@ -291,13 +292,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('파일에서 복원'),
-        content: const Text(
-            '백업 파일의 즐겨찾기·콘티·태그·필기·형광펜·읽기표 진도로 현재 기기의 데이터를 덮어씁니다.\n\n'
-            '내 악보는 지금 있는 악보를 그대로 두고, 백업에만 있는 악보를 더합니다.'),
+        title: Text(tr('파일에서 복원', 'Restore from file')),
+        content: Text(
+            tr(
+                '백업 파일의 즐겨찾기·콘티·태그·필기·형광펜·읽기표 진도로 현재 기기의 데이터를 덮어씁니다.\n\n'
+                    '내 악보는 지금 있는 악보를 그대로 두고, 백업에만 있는 악보를 더합니다.',
+                'Favorites, setlists, tags, notes, highlights and reading progress on this device will be overwritten with the backup.\n\n'
+                    'Your current scores are kept, and scores found only in the backup are added.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('파일 선택')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('취소', 'Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('파일 선택', 'Choose file'))),
         ],
       ),
     );
@@ -306,16 +310,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final r = await LocalBackupService.instance.importFromUserLocation();
       if (r == null || !mounted) return;
       final scoreText = r.skippedScores > 0
-          ? '내 악보 ${r.addedScores}개 추가 (이미 있는 ${r.skippedScores}개 제외)'
-          : '내 악보 ${r.addedScores}개 추가';
+          ? tr('내 악보 ${r.addedScores}개 추가 (이미 있는 ${r.skippedScores}개 제외)', 'Scores added: ${r.addedScores} (already on this device: ${r.skippedScores})')
+          : tr('내 악보 ${r.addedScores}개 추가', 'Scores added: ${r.addedScores}');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('복원 완료! $scoreText')),
+        SnackBar(content: Text(tr('복원 완료! $scoreText', 'Restore complete! $scoreText'))),
       );
       setState(() {});
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('파일 복원 실패: $e')),
+          SnackBar(content: Text(tr('파일 복원 실패: $e', 'File restore failed: $e'))),
         );
       }
     }
@@ -330,18 +334,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('계정 삭제'),
-        content: const Text(
-            '서버에 저장된 백업 데이터(즐겨찾기·콘티·태그·필기·형광펜·읽기표 진도)와 '
-            '로그인 계정 정보가 모두 삭제되며, 되돌릴 수 없습니다.\n\n'
-            '이 기기에 저장된 데이터는 그대로 남습니다. '
-            '확인을 위해 Google 로그인을 한 번 더 진행합니다.'),
+        title: Text(tr('계정 삭제', 'Delete account')),
+        content: Text(
+            tr(
+                '서버에 저장된 백업 데이터(즐겨찾기·콘티·태그·필기·형광펜·읽기표 진도)와 '
+                    '로그인 계정 정보가 모두 삭제되며, 되돌릴 수 없습니다.\n\n'
+                    '이 기기에 저장된 데이터는 그대로 남습니다. '
+                    '확인을 위해 Google 로그인을 한 번 더 진행합니다.',
+                'Your server backup (favorites, setlists, tags, notes, highlights and reading progress) '
+                    'and your sign-in account will be deleted. This cannot be undone.\n\n'
+                    'Data on this device is kept. '
+                    'You will be asked to sign in with Google once more to confirm.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('취소', 'Cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red.shade600),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('삭제'),
+            child: Text(tr('삭제', 'Delete')),
           ),
         ],
       ),
@@ -352,24 +361,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       setState(() { _lastBackup = null; });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('계정과 서버 백업 데이터를 삭제했습니다.')),
+        SnackBar(content: Text(tr('계정과 서버 백업 데이터를 삭제했습니다.', 'Your account and server backup were deleted.'))),
       );
     } on GoogleSignInException catch (e) {
       // 사용자가 재로그인 창을 닫은 경우는 안내하지 않음
       if (e.code == GoogleSignInExceptionCode.canceled || !mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Google 로그인에 실패해 계정을 삭제하지 못했습니다.')),
+        SnackBar(content: Text(tr('Google 로그인에 실패해 계정을 삭제하지 못했습니다.', 'Google sign-in failed, so the account was not deleted.'))),
       );
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       final msg = e.code == 'user-mismatch'
-          ? '현재 로그인한 계정과 같은 Google 계정을 선택해 주세요.'
-          : '계정 삭제 실패: ${e.message ?? e.code}';
+          ? tr('현재 로그인한 계정과 같은 Google 계정을 선택해 주세요.', 'Please choose the same Google account you are signed in with.')
+          : tr('계정 삭제 실패: ${e.message ?? e.code}', 'Could not delete the account: ${e.message ?? e.code}');
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('계정 삭제 실패: $e')),
+          SnackBar(content: Text(tr('계정 삭제 실패: $e', 'Could not delete the account: $e'))),
         );
       }
     }
@@ -380,7 +389,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('설정', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(tr('설정', 'Settings'), style: TextStyle(fontWeight: FontWeight.bold)),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.pop(context),
@@ -390,8 +399,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         future: PackageInfo.fromPlatform(),
         builder: (context, snap) {
           final version = snap.hasData
-              ? '${snap.data!.version} (빌드 ${snap.data!.buildNumber})'
-              : '불러오는 중...';
+              ? tr('${snap.data!.version} (빌드 ${snap.data!.buildNumber})', '${snap.data!.version} (build ${snap.data!.buildNumber})')
+              : tr('불러오는 중...', 'Loading...');
           return ValueListenableBuilder<User?>(
             valueListenable: SyncService.instance.currentUser,
             builder: (context, user, _) {
@@ -402,11 +411,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                     children: [
                       // ── 테마 ──
-                      _SectionHeader(title: '일반'),
+                      _SectionHeader(title: tr('일반', 'General')),
                       Card(
                         child: ListTile(
                           leading: const Icon(Icons.palette_outlined),
-                          title: const Text('테마'),
+                          title: Text(tr('테마', 'Theme')),
                           trailing: ValueListenableBuilder<ThemeMode>(
                             valueListenable: AppSettings.instance.themeMode,
                             builder: (context, mode, _) => TextButton(
@@ -417,16 +426,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
 
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.language),
+                          title: Text(tr('언어', 'Language')),
+                          trailing: ValueListenableBuilder<AppLanguage>(
+                            valueListenable: AppSettings.instance.language,
+                            builder: (context, language, _) =>
+                                PopupMenuButton<AppLanguage>(
+                              initialValue: language,
+                              tooltip: tr('언어 선택', 'Choose language'),
+                              onSelected: AppSettings.instance.setLanguage,
+                              itemBuilder: (_) => [
+                                for (final l in AppLanguage.values)
+                                  PopupMenuItem(
+                                    value: l,
+                                    child: Text(AppSettings.languageLabel(l)),
+                                  ),
+                              ],
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Text(
+                                  AppSettings.languageLabel(language),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelLarge
+                                      ?.copyWith(color: cs.primary),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
                       const SizedBox(height: 20),
 
                       // ── 계정 / 동기화 ──
-                      _SectionHeader(title: '계정 및 동기화'),
+                      _SectionHeader(title: tr('계정 및 동기화', 'Account and sync')),
                       if (user == null)
                         Card(
                           child: ListTile(
                             leading: const Icon(Icons.login),
-                            title: const Text('Google 로그인'),
-                            subtitle: const Text('로그인하면 데이터를 백업/복원할 수 있습니다'),
+                            title: Text(tr('Google 로그인', 'Sign in with Google')),
+                            subtitle: Text(tr('로그인하면 데이터를 백업/복원할 수 있습니다', 'Sign in to back up and restore your data')),
                             onTap: _handleSignIn,
                           ),
                         )
@@ -452,7 +494,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text(user.displayName ?? '사용자',
+                                          Text(user.displayName ?? tr('사용자', 'User'),
                                               style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
                                           Text(user.email ?? '',
                                               style: TextStyle(fontSize: 12, color: cs.onSurface.withValues(alpha: 0.6))),
@@ -461,7 +503,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     ),
                                     TextButton(
                                       onPressed: _handleSignOut,
-                                      child: const Text('로그아웃'),
+                                      child: Text(tr('로그아웃', 'Sign out')),
                                     ),
                                   ],
                                 ),
@@ -472,7 +514,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       Icon(Icons.access_time, size: 14, color: cs.onSurface.withValues(alpha: 0.5)),
                                       const SizedBox(width: 6),
                                       Text(
-                                        '마지막 백업: ${_formatBackupTime(_lastBackup!)}',
+                                        tr('마지막 백업: ${_formatBackupTime(_lastBackup!)}', 'Last backup: ${_formatBackupTime(_lastBackup!)}'),
                                         style: TextStyle(fontSize: 12, color: cs.onSurface.withValues(alpha: 0.5)),
                                       ),
                                     ],
@@ -488,7 +530,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                             ? const SizedBox(width: 16, height: 16,
                                                 child: CircularProgressIndicator(strokeWidth: 2))
                                             : const Icon(Icons.cloud_upload_outlined, size: 18),
-                                        label: const Text('백업'),
+                                        label: Text(tr('백업', 'Back up')),
                                       ),
                                     ),
                                     const SizedBox(width: 12),
@@ -496,7 +538,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       child: OutlinedButton.icon(
                                         onPressed: isSyncing ? null : _handleRestore,
                                         icon: const Icon(Icons.cloud_download_outlined, size: 18),
-                                        label: const Text('복원'),
+                                        label: Text(tr('복원', 'Restore')),
                                       ),
                                     ),
                                   ],
@@ -507,7 +549,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   child: TextButton(
                                     onPressed: isSyncing ? null : _handleDeleteAccount,
                                     style: TextButton.styleFrom(foregroundColor: Colors.red.shade600),
-                                    child: const Text('계정 삭제', style: TextStyle(fontSize: 13)),
+                                    child: Text(tr('계정 삭제', 'Delete account'), style: TextStyle(fontSize: 13)),
                                   ),
                                 ),
                               ],
@@ -519,7 +561,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const SizedBox(height: 20),
 
                       // ── 기기에 파일로 백업 (로그인·인터넷 불필요) ──
-                      _SectionHeader(title: '파일로 백업'),
+                      _SectionHeader(title: tr('파일로 백업', 'Back up to file')),
                       Card(
                         child: Padding(
                           padding: const EdgeInsets.all(16),
@@ -529,8 +571,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '즐겨찾기·콘티·태그·필기·형광펜·읽기표 진도와 내 악보 파일을 '
-                                  '하나의 백업 파일(.zip)로 기기에 저장합니다. 로그인 없이 사용할 수 있습니다.',
+                                  tr(
+                                      '즐겨찾기·콘티·태그·필기·형광펜·읽기표 진도와 내 악보 파일을 '
+                                          '하나의 백업 파일(.zip)로 기기에 저장합니다. 로그인 없이 사용할 수 있습니다.',
+                                      'Saves favorites, setlists, tags, notes, highlights, reading progress and your score files '
+                                          'to this device as one backup file (.zip). No sign-in needed.'),
                                   style: TextStyle(fontSize: 12.5, height: 1.5,
                                       color: cs.onSurface.withValues(alpha: 0.65)),
                                 ),
@@ -544,7 +589,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                             ? const SizedBox(width: 16, height: 16,
                                                 child: CircularProgressIndicator(strokeWidth: 2))
                                             : const Icon(Icons.save_alt, size: 18),
-                                        label: const Text('파일로 백업'),
+                                        label: Text(tr('파일로 백업', 'Back up to file')),
                                       ),
                                     ),
                                     const SizedBox(width: 12),
@@ -552,7 +597,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       child: OutlinedButton.icon(
                                         onPressed: busy ? null : _handleFileRestore,
                                         icon: const Icon(Icons.folder_open_outlined, size: 18),
-                                        label: const Text('파일에서 복원'),
+                                        label: Text(tr('파일에서 복원', 'Restore from file')),
                                       ),
                                     ),
                                   ],
@@ -566,20 +611,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const SizedBox(height: 20),
 
                       // ── 앱 정보 ──
-                      _SectionHeader(title: '앱 정보'),
+                      _SectionHeader(title: tr('앱 정보', 'About')),
                       Card(
                         child: Column(
                           children: [
                             ListTile(
                               leading: const Icon(Icons.music_note_outlined),
-                              title: const Text('앱 이름'),
-                              trailing: Text('성경&찬양',
+                              title: Text(tr('앱 이름', 'App name')),
+                              trailing: Text(tr('성경&찬양', 'Bible & Praise'),
                                   style: TextStyle(color: cs.onSurface.withValues(alpha: 0.6))),
                             ),
                             Divider(height: 1, indent: 16, endIndent: 16, color: cs.outlineVariant),
                             ListTile(
                               leading: const Icon(Icons.info_outline),
-                              title: const Text('앱 버전'),
+                              title: Text(tr('앱 버전', 'App version')),
                               trailing: _buildVersionTrailing(cs, version),
                               onTap: _versionStatus == _VersionStatus.updateAvailable
                                   ? () => openExternalLink(
@@ -603,7 +648,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             Divider(height: 1, indent: 16, endIndent: 16, color: cs.outlineVariant),
                             ListTile(
                               leading: const Icon(Icons.privacy_tip_outlined),
-                              title: const Text('개인정보처리방침'),
+                              title: Text(tr('개인정보처리방침', 'Privacy policy (Korean)')),
                               trailing: const Icon(Icons.open_in_new, size: 18),
                               onTap: () => openExternalLink(
                                   'https://herjy6372.github.io/churchpraise/privacy_policy.html'),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/song.dart';
 import '../data/tag_definitions.dart';
 import '../services/tag_service.dart';
+import '../l10n.dart';
 
 class TagEditorSheet extends StatefulWidget {
   final Song song;
@@ -74,7 +75,7 @@ class _TagEditorSheetState extends State<TagEditorSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('태그 편집',
+                        Text(tr('태그 편집', 'Edit tags'),
                             style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
@@ -89,7 +90,7 @@ class _TagEditorSheetState extends State<TagEditorSheet> {
                   ),
                   TextButton(
                     onPressed: () => setState(() => _draft.clear()),
-                    child: const Text('전체 삭제'),
+                    child: Text(tr('전체 삭제', 'Clear all')),
                   ),
                 ],
               ),
@@ -107,7 +108,7 @@ class _TagEditorSheetState extends State<TagEditorSheet> {
                       child: Row(
                         children: [
                           Text(
-                            category,
+                            tagLabel(category),
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           if (_draft.containsKey(category)) ...[
@@ -120,7 +121,7 @@ class _TagEditorSheetState extends State<TagEditorSheet> {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
-                                _draft[category]!,
+                                tagLabel(_draft[category]!),
                                 style: TextStyle(
                                     fontSize: 11,
                                     color: cs.onPrimaryContainer,
@@ -137,7 +138,7 @@ class _TagEditorSheetState extends State<TagEditorSheet> {
                       children: TagDefinitions.optionsFor(category).map((opt) {
                         final selected = _draft[category] == opt;
                         return ChoiceChip(
-                          label: Text(opt),
+                          label: Text(tagLabel(opt)),
                           selected: selected,
                           showCheckmark: false,
                           onSelected: (_) => _toggle(category, opt),
@@ -171,7 +172,7 @@ class _TagEditorSheetState extends State<TagEditorSheet> {
                   child: FilledButton.icon(
                     onPressed: _save,
                     icon: const Icon(Icons.check),
-                    label: const Text('저장'),
+                    label: Text(tr('저장', 'Save')),
                   ),
                 ),
               ),

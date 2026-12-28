@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/song.dart';
 import '../services/favorites_service.dart';
 import '../utils/safe_link.dart';
+import '../l10n.dart';
 
 // ── Drawing models ────────────────────────────────────────────
 
@@ -236,7 +237,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
       setState(() {
         _strokes..clear()..addAll(saved);
         _loading = false;
-        _noFileMsg = _song.isLocalFile ? '악보 파일을 찾을 수 없습니다' : '악보 파일 준비 중';
+        _noFileMsg = _song.isLocalFile ? tr('악보 파일을 찾을 수 없습니다', 'Score file not found') : tr('악보 파일 준비 중', 'Score coming soon');
       });
       return;
     }
@@ -303,7 +304,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
       });
     } catch (e) {
       if (stale()) return;
-      setState(() { _loading = false; _noFileMsg = '로드 오류'; });
+      setState(() { _loading = false; _noFileMsg = tr('로드 오류', 'Could not load the score'); });
     }
   }
 
@@ -364,16 +365,16 @@ class _ViewerScreenState extends State<ViewerScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('전체 지우기'),
-        content: const Text('모든 필기를 삭제하시겠습니까?'),
+        title: Text(tr('전체 지우기', 'Clear all')),
+        content: Text(tr('모든 필기를 삭제하시겠습니까?', 'Delete all your notes on this score?')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('취소')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('취소', 'Cancel'))),
           FilledButton(
             onPressed: () {
               Navigator.pop(context);
               setState(() { _strokes.clear(); _redoStack.clear(); _unsaved = true; });
             },
-            child: const Text('삭제'),
+            child: Text(tr('삭제', 'Delete')),
           ),
         ],
       ),
@@ -385,8 +386,8 @@ class _ViewerScreenState extends State<ViewerScreen> {
     await _saveAnno(_song.id, _strokes);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('저장됐습니다'),
+        SnackBar(
+          content: Text(tr('저장됐습니다', 'Saved')),
           duration: Duration(seconds: 1),
           behavior: SnackBarBehavior.floating,
         ),
@@ -470,7 +471,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
               const SizedBox(height: 24),
               ElevatedButton.icon(
                 icon: const Icon(Icons.play_circle_outline, color: Colors.white),
-                label: const Text('YouTube로 보기',
+                label: Text(tr('YouTube로 보기', 'Watch on YouTube'),
                     style: TextStyle(color: Colors.white)),
                 style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
                 onPressed: () => openExternalLink(_song.youtubeUrl),
@@ -592,7 +593,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
                 Icons.draw,
                 color: _tool != DrawTool.none ? cs.primary : iconColor,
               ),
-              tooltip: '필기 모드',
+              tooltip: tr('필기 모드', 'Drawing mode'),
               onPressed: () => setState(() {
                 _tool = _tool == DrawTool.none ? DrawTool.pen : DrawTool.none;
                 if (_tool != DrawTool.none) _showUI = true;
@@ -602,7 +603,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
             if (_unsaved && _tool == DrawTool.none)
               IconButton(
                 icon: Icon(Icons.save, color: Colors.green.shade600),
-                tooltip: '저장',
+                tooltip: tr('저장', 'Save'),
                 onPressed: _save,
               ),
             IconButton(
@@ -625,7 +626,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
                 color: iconColor.withValues(alpha: 0.6),
                 size: 20,
               ),
-              tooltip: _toolbarAtBottom ? '툴바 위로' : '툴바 아래로',
+              tooltip: _toolbarAtBottom ? tr('툴바 위로', 'Move toolbar up') : tr('툴바 아래로', 'Move toolbar down'),
               onPressed: _toggleToolbarPosition,
             ),
           ],
@@ -683,9 +684,9 @@ class _ViewerScreenState extends State<ViewerScreen> {
             // ─ 툴 + 색상 + 액션 ─
             Row(
               children: [
-                _toolBtn(Icons.draw, DrawTool.pen, '펜'),
-                _toolBtn(Icons.highlight, DrawTool.highlighter, '형광펜'),
-                _toolBtn(Icons.auto_fix_normal, DrawTool.eraser, '지우개'),
+                _toolBtn(Icons.draw, DrawTool.pen, tr('펜', 'Pen')),
+                _toolBtn(Icons.highlight, DrawTool.highlighter, tr('형광펜', 'Highlighter')),
+                _toolBtn(Icons.auto_fix_normal, DrawTool.eraser, tr('지우개', 'Eraser')),
                 if (!narrow) ...[
                   const SizedBox(width: 4),
                   const SizedBox(height: 32, child: VerticalDivider(color: Colors.white24, width: 1)),
@@ -731,7 +732,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
                 children: [
                   const SizedBox(width: 8),
                   Text(
-                    isErase ? '지우개 ' : (isHL ? '형광펜 ' : '굵기 '),
+                    isErase ? tr('지우개 ', 'Eraser ') : (isHL ? tr('형광펜 ', 'Highlighter ') : tr('굵기 ', 'Size ')),
                     style: const TextStyle(color: Colors.white54, fontSize: 12),
                   ),
                   Text(

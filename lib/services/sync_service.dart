@@ -11,6 +11,7 @@ import 'tag_service.dart';
 import 'highlight_service.dart';
 import 'reading_plan_service.dart';
 import 'local_backup_service.dart' show InvalidBackupException;
+import '../l10n.dart';
 
 /// 서버 백업 데이터가 Firestore 문서 한 개의 크기 한도를 넘을 때
 class BackupTooLargeException implements Exception {
@@ -18,15 +19,19 @@ class BackupTooLargeException implements Exception {
   const BackupTooLargeException(this.bytes);
   @override
   String toString() =>
-      '백업 데이터가 너무 커서 서버에 저장할 수 없습니다 (약 ${(bytes / 1024 / 1024).toStringAsFixed(1)}MB). '
-      '설정의 \'파일로 백업\'을 이용해 주세요.';
+      tr(
+        '백업 데이터가 너무 커서 서버에 저장할 수 없습니다 (약 ${(bytes / 1024 / 1024).toStringAsFixed(1)}MB). '
+            '설정의 \'파일로 백업\'을 이용해 주세요.',
+        'The backup is too large to save on the server (about ${(bytes / 1024 / 1024).toStringAsFixed(1)}MB). '
+            'Please use "Back up to file" in Settings.',
+      );
 }
 
 /// 인터넷이 끊겼거나 서버가 제때 응답하지 않을 때
 class ServerUnreachableException implements Exception {
   const ServerUnreachableException();
   @override
-  String toString() => '서버에 연결할 수 없습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+  String toString() => tr('서버에 연결할 수 없습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.', 'Could not reach the server. Check your internet connection and try again.');
 }
 
 class SyncService {
@@ -76,7 +81,7 @@ class SyncService {
     if (idToken == null) {
       throw FirebaseAuthException(
         code: 'missing-id-token',
-        message: 'Google 인증 정보를 받지 못했습니다. 다시 시도해 주세요.',
+        message: tr('Google 인증 정보를 받지 못했습니다. 다시 시도해 주세요.', 'Could not get Google sign-in information. Please try again.'),
       );
     }
     return GoogleAuthProvider.credential(idToken: idToken);
@@ -226,7 +231,7 @@ class SyncService {
       if (!snap.exists) return false;
       final data = snap.data();
       if (data is! Map<String, dynamic>) {
-        throw const InvalidBackupException('서버 백업 데이터의 형식이 올바르지 않아 복원하지 않았습니다.');
+        throw InvalidBackupException(tr('서버 백업 데이터의 형식이 올바르지 않아 복원하지 않았습니다.', 'The server backup data is not valid, so nothing was restored.'));
       }
       await applyBackupData(data);
       return true;
@@ -264,7 +269,7 @@ class SyncService {
         decoded = null;
       }
       if (decoded is! Map) {
-        throw const InvalidBackupException('서버 백업 데이터의 형식이 올바르지 않아 복원하지 않았습니다.');
+        throw InvalidBackupException(tr('서버 백업 데이터의 형식이 올바르지 않아 복원하지 않았습니다.', 'The server backup data is not valid, so nothing was restored.'));
       }
       for (final e in decoded.entries) {
         final k = e.key;
@@ -293,7 +298,7 @@ class SyncService {
         }
       }
       await _reloadServices(strict: false);
-      throw const InvalidBackupException('서버 백업 데이터의 형식이 올바르지 않아 복원하지 않았습니다.');
+      throw InvalidBackupException(tr('서버 백업 데이터의 형식이 올바르지 않아 복원하지 않았습니다.', 'The server backup data is not valid, so nothing was restored.'));
     }
 
     // 3) 필기

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/read_entries.dart';
+import '../l10n.dart';
 
 class FavoritesService {
   static final instance = FavoritesService._();
@@ -77,10 +78,10 @@ class FavoritesService {
   String formatDate(DateTime date) {
     final now = DateTime.now();
     final diff = now.difference(date);
-    if (diff.inDays == 0) return '오늘';
-    if (diff.inDays == 1) return '어제';
-    if (diff.inDays < 7) return '${diff.inDays}일 전';
-    return '${date.month}월 ${date.day}일';
+    if (diff.inDays == 0) return tr('오늘', 'Today');
+    if (diff.inDays == 1) return tr('어제', 'Yesterday');
+    if (diff.inDays < 7) return tr('${diff.inDays}일 전', '${diff.inDays} days ago');
+    return L10n.monthDay(date);
   }
 
   List<String> sortedByDate({String? prefix}) {

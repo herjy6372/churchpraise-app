@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import '../services/bible_service.dart';
 import '../services/reading_plan_service.dart';
+import '../l10n.dart';
 
 /// 2027년 성경읽기표 (창세기~요한계시록, 365일)
 /// 날짜를 누르면 그날 첫 장으로 이동하고, 체크박스로 읽음을 표시합니다.
@@ -13,7 +14,6 @@ class ReadingPlanScreen extends StatefulWidget {
 }
 
 class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
-  static const _weekdays = ['월', '화', '수', '목', '금', '토', '일'];
   final _plan = ReadingPlanService.instance;
 
   @override
@@ -22,8 +22,7 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
     _plan.ensureLoaded();
   }
 
-  String _dateLabel(DateTime d) =>
-      '${d.month}월 ${d.day}일 (${_weekdays[d.weekday - 1]})';
+  String _dateLabel(DateTime d) => L10n.monthDayWeekday(d);
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +31,7 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
     final shortNames = BibleService.shortNames;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('2027 성경읽기표')),
+      appBar: AppBar(title: Text(tr('2027 성경읽기표', '2027 Bible reading plan'))),
       body: ValueListenableBuilder<Set<int>>(
         valueListenable: _plan.done,
         builder: (context, done, _) {
@@ -52,7 +51,7 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
                     Row(
                       children: [
                         Text(
-                          '진도 ${done.length} / ${ReadingPlanService.totalDays}일',
+                          tr('진도 ${done.length} / ${ReadingPlanService.totalDays}일', 'Progress ${done.length} / ${ReadingPlanService.totalDays} days'),
                           style: const TextStyle(
                               fontWeight: FontWeight.bold, fontSize: 15),
                         ),
@@ -74,8 +73,8 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
                     const SizedBox(height: 12),
                     Text(
                       today == null
-                          ? '2027년 1월 1일에 시작합니다 · 첫날 분량'
-                          : '오늘 (${_dateLabel(focusDay.date)})',
+                          ? tr('2027년 1월 1일에 시작합니다 · 첫날 분량', 'Starts January 1, 2027 · First day')
+                          : tr('오늘 (${_dateLabel(focusDay.date)})', 'Today (${_dateLabel(focusDay.date)})'),
                       style: TextStyle(
                           fontSize: 12, color: cs.onSurfaceVariant),
                     ),
@@ -93,7 +92,7 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
                             onPressed: () => Navigator.pop(
                                 context, focusDay.chapters.first),
                             icon: const Icon(Icons.menu_book, size: 18),
-                            label: const Text('읽으러 가기'),
+                            label: Text(tr('읽으러 가기', 'Read now')),
                           ),
                         ),
                         if (today != null) ...[
@@ -109,7 +108,7 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
                                 size: 18,
                               ),
                               label: Text(
-                                  done.contains(focus) ? '읽음' : '읽음 표시'),
+                                  done.contains(focus) ? tr('읽음', 'Done') : tr('읽음 표시', 'Mark as read')),
                             ),
                           ),
                         ],
@@ -138,7 +137,7 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 16, vertical: 6),
                             child: Text(
-                              '${day.date.month}월',
+                              L10n.month(day.date.month),
                               style: const TextStyle(
                                   fontWeight: FontWeight.bold),
                             ),
@@ -162,7 +161,8 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
                             ),
                           ),
                           subtitle: Text(
-                              '${i + 1}일차 · ${_dateLabel(day.date)}${isToday ? ' · 오늘' : ''}'),
+                              '${tr('${i + 1}일차', 'Day ${i + 1}')} · ${_dateLabel(day.date)}'
+                              '${isToday ? tr(' · 오늘', ' · Today') : ''}'),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () =>
                               Navigator.pop(context, day.chapters.first),

@@ -13,6 +13,7 @@ import 'services/highlight_service.dart';
 import 'services/tag_service.dart';
 import 'services/sync_service.dart';
 import 'screens/home_screen.dart';
+import 'l10n.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,7 +32,7 @@ void main() async {
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
-  runApp(const ChurchPraiseApp());
+  runApp(const LanguageRebuilder(child: ChurchPraiseApp()));
   // 앱을 켤 때만 광고 (기다리지 않음: 광고가 늦거나 실패해도 앱은 바로 쓸 수 있게)
   unawaited(AppOpenAdService.showOnLaunch());
 }
@@ -45,7 +46,7 @@ class ChurchPraiseApp extends StatelessWidget {
       valueListenable: AppSettings.instance.themeMode,
       builder: (context, themeMode, _) {
         return MaterialApp(
-          title: '성경&찬양',
+          title: tr('성경&찬양', 'Bible & Praise'),
           debugShowCheckedModeBanner: false,
           themeMode: themeMode,
           theme: _buildLightTheme(),
@@ -142,4 +143,54 @@ class ChurchPraiseApp extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 화면 언어가 바뀌면 열려 있는 화면을 새 언어로 다시 그린다
+class LanguageRebuilder extends StatefulWidget {
+  final Widget child;
+  const LanguageRebuilder({super.key, required this.child});
+
+  @override
+  State<LanguageRebuilder> createState() => _LanguageRebuilderState();
+}
+
+class _LanguageRebuilderState extends State<LanguageRebuilder>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    AppSettings.instance.language.addListener(_rebuildAll);
+  }
+
+  @override
+  void dispose() {
+    AppSettings.instance.language.removeListener(_rebuildAll);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// 앱을 쓰는 중에 기기 언어가 바뀌었을 때
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    final english = L10n.resolveEnglish(AppSettings.instance.language.value);
+    if (english == L10n.isEnglish) return;
+    L10n.isEnglish = english;
+    _rebuildAll();
+  }
+
+  /// 열려 있는 화면을 그대로 둔 채 모든 문구를 새 언어로 다시 그린다.
+  /// (const 위젯은 부모가 다시 그려져도 바뀌지 않으므로 하나씩 표시한다)
+  void _rebuildAll() {
+    if (!mounted) return;
+    void mark(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(mark);
+    }
+
+    mark(context as Element);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

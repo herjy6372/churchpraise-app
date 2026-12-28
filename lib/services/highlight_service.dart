@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n.dart';
 
 /// 성경 구절 형광펜 (권·장·절 위치 기준이라 역본을 바꿔도 같은 자리에 표시됨)
 class HighlightService {
@@ -15,7 +16,12 @@ class HighlightService {
     Color(0xFF8EC5FF), // 파랑
     Color(0xFFFFA8C5), // 분홍
   ];
-  static const List<String> colorNames = ['노랑', '초록', '파랑', '분홍'];
+  static List<String> get colorNames => [
+        tr('노랑', 'Yellow'),
+        tr('초록', 'Green'),
+        tr('파랑', 'Blue'),
+        tr('분홍', 'Pink'),
+      ];
 
   /// key: "권:장:절" (권은 0부터), value: 색 번호
   final highlights = ValueNotifier<Map<String, int>>({});

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../l10n.dart';
 
 /// 홈 화면 제목 옆에 시즌 인사를 보여 주는 작은 밤하늘 배지.
 ///
@@ -39,8 +40,8 @@ SeasonInfo? seasonFor(DateTime date) {
     return SeasonInfo(
       kind: SeasonKind.christmas,
       newYear: date.year + 1,
-      messages: const ['Merry Christmas', '기쁘다 구주 오셨네'],
-      verse: '오늘 다윗의 동네에 너희를 위하여 구주가 나셨으니 곧 그리스도 주시니라 (누가복음 2:11)',
+      messages: ['Merry Christmas', tr('기쁘다 구주 오셨네', 'Joy to the World')],
+      verse: tr('오늘 다윗의 동네에 너희를 위하여 구주가 나셨으니 곧 그리스도 주시니라 (누가복음 2:11)', 'For unto you is born this day in the city of David a Saviour, which is Christ the Lord. (Luke 2:11)'),
     );
   }
   if (m == 12) {
@@ -48,8 +49,8 @@ SeasonInfo? seasonFor(DateTime date) {
     return SeasonInfo(
       kind: SeasonKind.yearEnd,
       newYear: y,
-      messages: ['Happy New Year!', '한 해 동안 감사했어요'],
-      verse: '여호와는 네게 복을 주시고 너를 지키시기를 원하며 (민수기 6:24)',
+      messages: ['Happy New Year!', tr('한 해 동안 감사했어요', 'Thank you for this year')],
+      verse: tr('여호와는 네게 복을 주시고 너를 지키시기를 원하며 (민수기 6:24)', 'The LORD bless thee, and keep thee. (Numbers 6:24)'),
     );
   }
   if (m == 1 && d <= 9) {
@@ -57,8 +58,8 @@ SeasonInfo? seasonFor(DateTime date) {
     return SeasonInfo(
       kind: SeasonKind.newYear,
       newYear: y,
-      messages: ['Happy New Year!', '새해 복 많이 받으세요'],
-      verse: '여호와는 네게 복을 주시고 너를 지키시기를 원하며 (민수기 6:24)',
+      messages: ['Happy New Year!', tr('새해 복 많이 받으세요', 'Many blessings to you')],
+      verse: tr('여호와는 네게 복을 주시고 너를 지키시기를 원하며 (민수기 6:24)', 'The LORD bless thee, and keep thee. (Numbers 6:24)'),
     );
   }
   return null;
@@ -89,7 +90,10 @@ class SeasonalGreeting extends StatefulWidget {
 
 class _SeasonalGreetingState extends State<SeasonalGreeting>
     with TickerProviderStateMixin {
-  SeasonInfo? _season;
+  late final DateTime _date = widget.now ?? DateTime.now();
+
+  /// 화면 언어를 바꾸면 문구도 바뀌도록 그때그때 구한다
+  SeasonInfo? get _season => seasonFor(_date);
 
   /// 별이 날아와 구유 위에 멈추고 빛이 내려온다 (그림이 보일 때마다 한 번)
   late final AnimationController _intro;
@@ -117,7 +121,6 @@ class _SeasonalGreetingState extends State<SeasonalGreeting>
   @override
   void initState() {
     super.initState();
-    _season = seasonFor(widget.now ?? DateTime.now());
     _intro = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2400),

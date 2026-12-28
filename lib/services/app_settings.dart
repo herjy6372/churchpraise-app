@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n.dart';
 
 class AppSettings {
   static final instance = AppSettings._();
@@ -8,8 +9,16 @@ class AppSettings {
   late SharedPreferences _prefs;
   final themeMode = ValueNotifier<ThemeMode>(ThemeMode.system);
 
+  final language = ValueNotifier<AppLanguage>(AppLanguage.system);
+
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
+    final savedLanguage = _prefs.getString('app_language');
+    language.value = AppLanguage.values.firstWhere(
+      (l) => l.name == savedLanguage,
+      orElse: () => AppLanguage.system,
+    );
+    L10n.isEnglish = L10n.resolveEnglish(language.value);
     final saved = _prefs.getString('theme_mode');
     themeMode.value = switch (saved) {
       'light' => ThemeMode.light,
@@ -17,6 +26,19 @@ class AppSettings {
       _ => ThemeMode.system,
     };
   }
+
+  Future<void> setLanguage(AppLanguage next) async {
+    L10n.isEnglish = L10n.resolveEnglish(next);
+    language.value = next;
+    await _prefs.setString('app_language', next.name);
+  }
+
+  /// 언어 이름은 누구나 알아보도록 그 언어로 적는다
+  static String languageLabel(AppLanguage l) => switch (l) {
+    AppLanguage.system => tr('시스템', 'System'),
+    AppLanguage.korean => '한국어',
+    AppLanguage.english => 'English',
+  };
 
   Future<void> cycleTheme() async {
     final next = switch (themeMode.value) {
@@ -35,8 +57,8 @@ class AppSettings {
   };
 
   String get themeLabel => switch (themeMode.value) {
-    ThemeMode.light => '라이트 모드',
-    ThemeMode.dark => '다크 모드',
-    _ => '시스템',
+    ThemeMode.light => tr('라이트 모드', 'Light'),
+    ThemeMode.dark => tr('다크 모드', 'Dark'),
+    _ => tr('시스템', 'System'),
   };
 }

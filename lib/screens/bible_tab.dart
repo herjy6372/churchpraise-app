@@ -6,6 +6,7 @@ import '../services/bible_service.dart';
 import '../services/highlight_service.dart';
 import '../services/reading_plan_service.dart';
 import 'reading_plan_screen.dart';
+import '../l10n.dart';
 
 /// 구약 파란색, 신약 빨간색 (권 선택 박스·배지 공통)
 const Color kOldTestamentColor = Color(0xFF2F6FD6);
@@ -134,7 +135,7 @@ class _BibleTabState extends State<BibleTab> {
     final sorted = _selected.toList()..sort();
     final verses = book.getChapterVerses(chapter);
     final lines = <String>[
-      '${book.name} $chapter:${formatVerseRanges(sorted)} ($versionLabel)',
+      '${book.displayName} $chapter:${formatVerseRanges(sorted)} ($versionLabel)',
       for (final v in sorted)
         if (v >= 1 && v <= verses.length)
           '$v ${BibleBook.parseVerseText(verses[v - 1]).body}',
@@ -143,7 +144,7 @@ class _BibleTabState extends State<BibleTab> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-            '${book.name} $chapter장 ${formatVerseRanges(sorted)}절을 복사했습니다'),
+            tr('${book.displayName} $chapter장 ${formatVerseRanges(sorted)}절을 복사했습니다', 'Copied ${book.displayName} $chapter:${formatVerseRanges(sorted)}')),
         duration: const Duration(seconds: 1),
         behavior: SnackBarBehavior.floating,
       ),
@@ -216,10 +217,10 @@ class _BibleTabState extends State<BibleTab> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
                     child: Text(
-                      '성경 역본',
+                      tr('성경 역본', 'Bible version'),
                       style:
                           TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                     ),
@@ -232,10 +233,10 @@ class _BibleTabState extends State<BibleTab> {
                       onTap: () => Navigator.pop(ctx, ('main', v)),
                     ),
                   const Divider(height: 24),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.fromLTRB(20, 0, 20, 2),
                     child: Text(
-                      '비교해서 보기',
+                      tr('비교해서 보기', 'Compare versions'),
                       style:
                           TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                     ),
@@ -243,13 +244,13 @@ class _BibleTabState extends State<BibleTab> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
                     child: Text(
-                      '휴대폰에서는 기본 역본 아래에 흐린 글자로, 태블릿 가로 화면에서는 오른쪽에 나란히 보여 줍니다.',
+                      tr('휴대폰에서는 기본 역본 아래에 흐린 글자로, 태블릿 가로 화면에서는 오른쪽에 나란히 보여 줍니다.', 'On phones the second version appears in lighter text below each verse. On tablets in landscape it appears side by side.'),
                       style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                     ),
                   ),
                   ListTile(
-                    title: const Text('비교 안 함'),
-                    subtitle: Text('${current.label}만 보기'),
+                    title: Text(tr('비교 안 함', 'No comparison')),
+                    subtitle: Text(tr('${current.label}만 보기', '${current.label} only')),
                     trailing: check(compare == null),
                     onTap: () => Navigator.pop(ctx, ('compare', null)),
                   ),
@@ -285,7 +286,7 @@ class _BibleTabState extends State<BibleTab> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${target?.label ?? ''} 성경 데이터를 불러올 수 없습니다'),
+            content: Text(tr('${target?.label ?? ''} 성경 데이터를 불러올 수 없습니다', 'Could not load the ${target?.label ?? ''} Bible')),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -298,15 +299,15 @@ class _BibleTabState extends State<BibleTab> {
   static String _versionDescription(BibleVersion v) {
     switch (v) {
       case BibleVersion.krvRevised:
-        return '기본 역본';
+        return tr('기본 역본', 'New Korean Revised Version (default)');
       case BibleVersion.krv:
-        return '1961년판';
+        return tr('1961년판', 'Korean Revised Version (1961)');
       case BibleVersion.kjv:
-        return 'King James Version (영어)';
+        return tr('King James Version (영어)', 'King James Version');
       case BibleVersion.web:
-        return 'World English Bible (영어, 현대어)';
+        return tr('World English Bible (영어, 현대어)', 'World English Bible (modern English)');
       case BibleVersion.asv:
-        return 'American Standard Version (영어, 1901년판)';
+        return tr('American Standard Version (영어, 1901년판)', 'American Standard Version (1901)');
     }
   }
 
@@ -350,7 +351,7 @@ class _BibleTabState extends State<BibleTab> {
               children: [
                 const CircularProgressIndicator(),
                 const SizedBox(height: 12),
-                Text('$versionLabel 성경 데이터를 불러오는 중...'),
+                Text(tr('$versionLabel 성경 데이터를 불러오는 중...', 'Loading the $versionLabel Bible...')),
               ],
             ),
           );
@@ -358,7 +359,7 @@ class _BibleTabState extends State<BibleTab> {
 
         final books = BibleService.instance.books;
         if (books.isEmpty) {
-          return const Center(child: Text('성경 데이터를 불러올 수 없습니다'));
+          return Center(child: Text(tr('성경 데이터를 불러올 수 없습니다', 'Could not load the Bible')));
         }
 
         // 검색어가 입력된 경우 검색 결과 뷰 표시
@@ -399,7 +400,7 @@ class _BibleTabState extends State<BibleTab> {
                   // 이전 장
                   IconButton(
                     icon: const Icon(Icons.chevron_left),
-                    tooltip: '이전 장',
+                    tooltip: tr('이전 장', 'Previous chapter'),
                     onPressed: hasPrev ? _prevChapter : null,
                     visualDensity: VisualDensity.compact,
                   ),
@@ -431,7 +432,7 @@ class _BibleTabState extends State<BibleTab> {
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
-                                curBook.isOldTestament ? '구약' : '신약',
+                                curBook.isOldTestament ? tr('구약', 'OT') : tr('신약', 'NT'),
                                 style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
@@ -442,7 +443,7 @@ class _BibleTabState extends State<BibleTab> {
                             const SizedBox(width: 8),
                             Flexible(
                               child: Text(
-                                '${curBook.name} $safeChapter장',
+                                tr('${curBook.displayName} $safeChapter장', '${curBook.displayShortName} $safeChapter'),
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
@@ -462,7 +463,7 @@ class _BibleTabState extends State<BibleTab> {
                   // 다음 장
                   IconButton(
                     icon: const Icon(Icons.chevron_right),
-                    tooltip: '다음 장',
+                    tooltip: tr('다음 장', 'Next chapter'),
                     onPressed: hasNext ? _nextChapter : null,
                     visualDensity: VisualDensity.compact,
                   ),
@@ -499,14 +500,14 @@ class _BibleTabState extends State<BibleTab> {
                   // 글자 크기 조절
                   IconButton(
                     icon: const Icon(Icons.text_decrease, size: 19),
-                    tooltip: '글자 작게',
+                    tooltip: tr('글자 작게', 'Smaller text'),
                     onPressed:
                         _fontSize > 13 ? () => _changeFontSize(-2) : null,
                     visualDensity: VisualDensity.compact,
                   ),
                   IconButton(
                     icon: const Icon(Icons.text_increase, size: 19),
-                    tooltip: '글자 크게',
+                    tooltip: tr('글자 크게', 'Larger text'),
                     onPressed: _fontSize < 32 ? () => _changeFontSize(2) : null,
                     visualDensity: VisualDensity.compact,
                   ),
@@ -559,7 +560,7 @@ class _BibleTabState extends State<BibleTab> {
                             child: OutlinedButton.icon(
                               onPressed: hasPrev ? _prevChapter : null,
                               icon: const Icon(Icons.chevron_left, size: 18),
-                              label: const Text('이전 장'),
+                              label: Text(tr('이전 장', 'Previous chapter')),
                               style: OutlinedButton.styleFrom(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 12),
@@ -573,7 +574,7 @@ class _BibleTabState extends State<BibleTab> {
                             child: OutlinedButton.icon(
                               onPressed: hasNext ? _nextChapter : null,
                               icon: const Icon(Icons.chevron_right, size: 18),
-                              label: const Text('다음 장'),
+                              label: Text(tr('다음 장', 'Next chapter')),
                               style: OutlinedButton.styleFrom(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 12),
@@ -799,13 +800,13 @@ class _BibleTabState extends State<BibleTab> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          '${book.shortName} $chapter:${formatVerseRanges(sorted)} 선택',
+                          tr('${book.displayShortName} $chapter:${formatVerseRanges(sorted)} 선택', '${book.displayShortName} $chapter:${formatVerseRanges(sorted)} selected'),
                           style: const TextStyle(fontWeight: FontWeight.bold),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          '절을 길게 누르면 범위로 선택돼요',
+                          tr('절을 길게 누르면 범위로 선택돼요', 'Long-press a verse to select a range'),
                           style: TextStyle(
                               fontSize: 11, color: cs.onSurfaceVariant),
                         ),
@@ -816,10 +817,10 @@ class _BibleTabState extends State<BibleTab> {
                     onPressed: () =>
                         _copySelected(book, chapter, versionLabel),
                     icon: const Icon(Icons.copy, size: 18),
-                    label: const Text('복사'),
+                    label: Text(tr('복사', 'Copy')),
                   ),
                   IconButton(
-                    tooltip: '선택 취소',
+                    tooltip: tr('선택 취소', 'Clear selection'),
                     icon: const Icon(Icons.close),
                     onPressed: _clearSelection,
                   ),
@@ -836,7 +837,7 @@ class _BibleTabState extends State<BibleTab> {
                         onTap: () => _highlightSelected(chapter, c),
                         radius: 22,
                         child: Tooltip(
-                          message: '${HighlightService.colorNames[c]} 형광펜',
+                          message: tr('${HighlightService.colorNames[c]} 형광펜', '${HighlightService.colorNames[c]} highlight'),
                           child: Container(
                             width: 30,
                             height: 30,
@@ -853,7 +854,7 @@ class _BibleTabState extends State<BibleTab> {
                   TextButton.icon(
                     onPressed: () => _highlightSelected(chapter, null),
                     icon: const Icon(Icons.format_color_reset, size: 18),
-                    label: const Text('지우기'),
+                    label: Text(tr('지우기', 'Remove')),
                   ),
                 ],
               ),
@@ -872,12 +873,12 @@ class _BibleTabState extends State<BibleTab> {
     String text;
     bool todayDone = false;
     if (today == null) {
-      text = '2027 성경읽기표 · 1월 1일 시작 (하루 3~4장)';
+      text = tr('2027 성경읽기표 · 1월 1일 시작 (하루 3~4장)', '2027 reading plan · Starts Jan 1');
     } else {
       final day = plan.days[today];
       todayDone = plan.done.value.contains(today);
       text =
-          '오늘 읽기 ${ReadingPlanService.rangeLabel(day, BibleService.shortNames)} · $doneCount/${ReadingPlanService.totalDays}';
+          '${tr('오늘 읽기', 'Today:')} ${ReadingPlanService.rangeLabel(day, BibleService.shortNames)} · $doneCount/${ReadingPlanService.totalDays}';
     }
     return Material(
       color: cs.secondaryContainer.withValues(alpha: 0.6),
@@ -924,7 +925,7 @@ class _BibleTabState extends State<BibleTab> {
             Icon(Icons.search_off, size: 64, color: Colors.grey.shade300),
             const SizedBox(height: 16),
             Text(
-              '"$query"에 대한 성경 검색 결과가 없습니다\n예: "요 3:16", "시편 23", "사랑"',
+              tr('"$query"에 대한 성경 검색 결과가 없습니다\n예: "요 3:16", "시편 23", "사랑"', 'No Bible results for "$query"\nTry "John 3:16" or "Psalms 23"'),
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey.shade400, height: 1.6),
             ),
@@ -933,6 +934,7 @@ class _BibleTabState extends State<BibleTab> {
       );
     }
 
+    final countLabel = '${results.length}${results.length >= 200 ? '+' : ''}';
     return Column(
       children: [
         Container(
@@ -940,7 +942,7 @@ class _BibleTabState extends State<BibleTab> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           color: cs.surfaceContainerLow,
           child: Text(
-            '검색 결과 ${results.length}${results.length >= 200 ? '+' : ''}건 (터치하면 해당 장으로 이동)',
+            tr('검색 결과 $countLabel건 (터치하면 해당 장으로 이동)', 'Results: $countLabel (tap to open the chapter)'),
             style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -1121,11 +1123,11 @@ class _BiblePickerSheetState extends State<_BiblePickerSheet>
 
     String title;
     if (_step == 0) {
-      title = '성경 선택';
+      title = tr('성경 선택', 'Choose a book');
     } else if (_step == 1) {
-      title = '${selectedBook.name} · 장 선택';
+      title = tr('${selectedBook.displayName} · 장 선택', '${selectedBook.displayName} · Chapter');
     } else {
-      title = '${selectedBook.name} $_selectedChapter장 · 절 선택';
+      title = tr('${selectedBook.displayName} $_selectedChapter장 · 절 선택', '${selectedBook.displayName} $_selectedChapter · Verse');
     }
 
     return Container(
@@ -1153,7 +1155,7 @@ class _BiblePickerSheetState extends State<_BiblePickerSheet>
                 if (_step > 0)
                   IconButton(
                     icon: const Icon(Icons.arrow_back),
-                    tooltip: '뒤로',
+                    tooltip: tr('뒤로', 'Back'),
                     onPressed: _back,
                   ),
                 Expanded(
@@ -1169,7 +1171,7 @@ class _BiblePickerSheetState extends State<_BiblePickerSheet>
                   TextButton(
                     onPressed: () => Navigator.pop(
                         context, (_selectedBookIdx, _selectedChapter!, null)),
-                    child: const Text('장 처음부터'),
+                    child: Text(tr('장 처음부터', 'From verse 1')),
                   ),
                 IconButton(
                   icon: const Icon(Icons.close),
@@ -1181,9 +1183,9 @@ class _BiblePickerSheetState extends State<_BiblePickerSheet>
           if (_step == 0) ...[
             TabBar(
               controller: _tabCtrl,
-              tabs: const [
-                Tab(text: '구약 (39권)'),
-                Tab(text: '신약 (27권)'),
+              tabs: [
+                Tab(text: tr('구약 (39권)', 'Old Testament (39)')),
+                Tab(text: tr('신약 (27권)', 'New Testament (27)')),
               ],
             ),
             Expanded(
@@ -1200,7 +1202,7 @@ class _BiblePickerSheetState extends State<_BiblePickerSheet>
             Expanded(
               child: _buildNumberGrid(
                 count: selectedBook.chapterCount,
-                suffix: '장',
+                suffix: tr('장', ''),
                 isCurrent: (n) =>
                     _selectedBookIdx == widget.initialBookIdx &&
                     n == widget.initialChapter,
@@ -1214,7 +1216,7 @@ class _BiblePickerSheetState extends State<_BiblePickerSheet>
                 count: selectedBook
                     .getChapterVerses(_selectedChapter ?? 1)
                     .length,
-                suffix: '절',
+                suffix: tr('절', ''),
                 isCurrent: (_) => false,
                 onTap: (v) => Navigator.pop(
                     context, (_selectedBookIdx, _selectedChapter!, v)),
@@ -1285,7 +1287,7 @@ class _BiblePickerSheetState extends State<_BiblePickerSheet>
             b.isOldTestament ? kOldTestamentColor : kNewTestamentColor;
         return Semantics(
           button: true,
-          label: '${b.name} ${b.chapterCount}장',
+          label: tr('${b.displayName} ${b.chapterCount}장', '${b.displayName}, ${b.chapterCount} ${b.chapterCount == 1 ? 'chapter' : 'chapters'}'),
           child: InkWell(
             borderRadius: BorderRadius.circular(8),
             onTap: () => _pickBook(b),
@@ -1305,7 +1307,7 @@ class _BiblePickerSheetState extends State<_BiblePickerSheet>
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      b.shortName,
+                      b.displayShortName,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 20,
@@ -1317,7 +1319,7 @@ class _BiblePickerSheetState extends State<_BiblePickerSheet>
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      b.name,
+                      b.displayName,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.9),
                         fontSize: 10,
@@ -1358,7 +1360,7 @@ class _BibleChapterDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          '${book.name} $chapter장',
+          tr('${book.displayName} $chapter장', '${book.displayName} $chapter'),
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
       ),

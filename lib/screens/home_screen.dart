@@ -23,6 +23,8 @@ import 'responsive_reading_screen.dart';
 import 'viewer_screen.dart';
 import 'settings_screen.dart';
 import '../utils/safe_link.dart';
+import '../l10n.dart';
+import '../data/tag_definitions.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -171,13 +173,13 @@ class _HomeScreenState extends State<HomeScreen> {
       final title = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('악보 추가'),
+          title: Text(tr('악보 추가', 'Add score')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '선택된 파일: ${picked.name}',
+                tr('선택된 파일: ${picked.name}', 'Selected file: ${picked.name}'),
                 style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -187,8 +189,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 controller: ctrl,
                 autofocus: true,
                 decoration: InputDecoration(
-                  labelText: '악보 제목',
-                  hintText: '곡 제목을 입력하세요',
+                  labelText: tr('악보 제목', 'Score title'),
+                  hintText: tr('곡 제목을 입력하세요', 'Enter the song title'),
                   border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10)),
                 ),
@@ -198,14 +200,14 @@ class _HomeScreenState extends State<HomeScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('취소'),
+              child: Text(tr('취소', 'Cancel')),
             ),
             FilledButton(
               onPressed: () {
                 final t = ctrl.text.trim();
                 Navigator.pop(ctx, t.isEmpty ? defaultTitle : t);
               },
-              child: const Text('추가'),
+              child: Text(tr('추가', 'Add')),
             ),
           ],
         ),
@@ -233,7 +235,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('파일 불러오기 실패: $e')),
+          SnackBar(content: Text(tr('파일 불러오기 실패: $e', 'Could not load the file: $e'))),
         );
       }
     }
@@ -277,19 +279,19 @@ class _HomeScreenState extends State<HomeScreen> {
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.drive_file_rename_outline),
-                title: const Text('제목 수정'),
+                title: Text(tr('제목 수정', 'Edit title')),
                 onTap: () async {
                   Navigator.pop(sheetCtx);
                   final ctrl = TextEditingController(text: score.title);
                   final newTitle = await showDialog<String>(
                     context: context,
                     builder: (dCtx) => AlertDialog(
-                      title: const Text('악보 제목 수정'),
+                      title: Text(tr('악보 제목 수정', 'Edit score title')),
                       content: TextField(
                         controller: ctrl,
                         autofocus: true,
                         decoration: InputDecoration(
-                          labelText: '악보 제목',
+                          labelText: tr('악보 제목', 'Score title'),
                           border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(10)),
                         ),
@@ -297,12 +299,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(dCtx),
-                          child: const Text('취소'),
+                          child: Text(tr('취소', 'Cancel')),
                         ),
                         FilledButton(
                           onPressed: () =>
                               Navigator.pop(dCtx, ctrl.text.trim()),
-                          child: const Text('저장'),
+                          child: Text(tr('저장', 'Save')),
                         ),
                       ],
                     ),
@@ -315,7 +317,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.label_outline),
-                title: const Text('태그 편집'),
+                title: Text(tr('태그 편집', 'Edit tags')),
                 onTap: () {
                   Navigator.pop(sheetCtx);
                   _openTagEditor(song);
@@ -324,22 +326,22 @@ class _HomeScreenState extends State<HomeScreen> {
               ListTile(
                 leading: const Icon(Icons.delete_outline, color: Colors.red),
                 title:
-                    const Text('삭제', style: TextStyle(color: Colors.red)),
+                    Text(tr('삭제', 'Delete'), style: TextStyle(color: Colors.red)),
                 onTap: () async {
                   Navigator.pop(sheetCtx);
                   final confirmed = await showDialog<bool>(
                     context: context,
                     builder: (dCtx) => AlertDialog(
-                      title: const Text('악보 삭제'),
-                      content: Text('"${score.title}" 악보를 삭제하시겠습니까?'),
+                      title: Text(tr('악보 삭제', 'Delete score')),
+                      content: Text(tr('"${score.title}" 악보를 삭제하시겠습니까?', 'Delete the score "${score.title}"?')),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(dCtx, false),
-                          child: const Text('취소'),
+                          child: Text(tr('취소', 'Cancel')),
                         ),
                         TextButton(
                           onPressed: () => Navigator.pop(dCtx, true),
-                          child: const Text('삭제',
+                          child: Text(tr('삭제', 'Delete'),
                               style: TextStyle(color: Colors.red)),
                         ),
                       ],
@@ -361,19 +363,19 @@ class _HomeScreenState extends State<HomeScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Google 로그인'),
-        content: const Text('로그인하면 데이터를 백업하고 복원할 수 있습니다.\n로그인하시겠습니까?'),
+        title: Text(tr('Google 로그인', 'Sign in with Google')),
+        content: Text(tr('로그인하면 데이터를 백업하고 복원할 수 있습니다.\n로그인하시겠습니까?', 'Sign in to back up and restore your data.\nSign in now?')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('나중에'),
+            child: Text(tr('나중에', 'Later')),
           ),
           FilledButton(
             onPressed: () {
               Navigator.pop(context);
               _openSettings();
             },
-            child: const Text('로그인'),
+            child: Text(tr('로그인', 'Sign in')),
           ),
         ],
       ),
@@ -397,21 +399,21 @@ class _HomeScreenState extends State<HomeScreen> {
       case 0:
         final version = BibleService.instance.version.value;
         if (version.isEnglish) {
-          return '${version.label} 말씀 또는 장절 검색 (예: John 3:16, love)...';
+          return tr('${version.label} 말씀 또는 장절 검색 (예: John 3:16, love)...', 'Search ${version.label} (e.g. John 3:16, love)...');
         }
-        return '${version.label} 말씀 또는 장절 검색 (예: 요 3:16, 사랑)...';
+        return tr('${version.label} 말씀 또는 장절 검색 (예: 요 3:16, 사랑)...', 'Search ${version.label} (e.g. John 3:16)...');
       case 1:
-        return '찬송가 제목 또는 장수로 검색...';
+        return tr('찬송가 제목 또는 장수로 검색...', 'Search hymns by title or number...');
       case 2:
-        return '등록한 악보 제목으로 검색...';
+        return tr('등록한 악보 제목으로 검색...', 'Search your scores by title...');
       case 3:
-        return '교독문 번호(1~137), 제목, 본문 검색...';
+        return tr('교독문 번호(1~137), 제목, 본문 검색...', 'Search readings...');
       case 4:
-        return '콘티 제목 또는 곡명으로 검색...';
+        return tr('콘티 제목 또는 곡명으로 검색...', 'Search setlists by title or song...');
       case 5:
-        return '내 악보 제목 또는 장수로 검색...';
+        return tr('내 악보 제목 또는 장수로 검색...', 'Search favorites by title or number...');
       default:
-        return '제목 또는 번호로 검색...';
+        return tr('제목 또는 번호로 검색...', 'Search by title or number...');
     }
   }
 
@@ -425,13 +427,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 16,
-        title: const Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('성경&찬양',
+            Text(tr('성경&찬양', 'Bible & Praise'),
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22)),
             SizedBox(width: 8),
-            // 성탄(12/1~25)·연말(12/26~31)·새해(1/1~15) 인사, 그 밖에는 보이지 않음
+            // 성탄(12/1~25)·연말(12/26~31)·새해(1/1~9) 인사, 그 밖에는 보이지 않음
             Flexible(child: SeasonalGreeting()),
           ],
         ),
@@ -472,7 +474,7 @@ class _HomeScreenState extends State<HomeScreen> {
               }
               return IconButton(
                 icon: const Icon(Icons.login),
-                tooltip: '로그인',
+                tooltip: tr('로그인', 'Sign in'),
                 onPressed: () => _showLoginPrompt(),
               );
             },
@@ -480,7 +482,7 @@ class _HomeScreenState extends State<HomeScreen> {
           // 설정
           IconButton(
             icon: const Icon(Icons.settings),
-            tooltip: '설정',
+            tooltip: tr('설정', 'Settings'),
             onPressed: _openSettings,
           ),
         ],
@@ -557,7 +559,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 // 1: 새찬송가
                 _SongTabView(
                   songs: hymns,
-                  emptyMessage: '검색 결과가 없습니다',
+                  emptyMessage: tr('검색 결과가 없습니다', 'No results'),
                   onTap: (song) => _openViewer(song, hymns),
                   onLongPress: _openTagEditor,
                 ),
@@ -593,7 +595,7 @@ class _HomeScreenState extends State<HomeScreen> {
               backgroundColor: const Color(0xFF5C56C9),
               foregroundColor: Colors.white,
               icon: const Icon(Icons.upload_file),
-              label: const Text('악보 올리기',
+              label: Text(tr('악보 올리기', 'Add score'),
                   style: TextStyle(fontWeight: FontWeight.w600)),
             )
           : _currentIndex == 4
@@ -628,7 +630,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     : Colors.grey.shade500),
             selectedIcon:
                 const Icon(Icons.book, color: Color(0xFF5C56C9)),
-            label: '성경',
+            label: tr('성경', 'Bible'),
           ),
           NavigationDestination(
             icon: Icon(Icons.music_note_outlined,
@@ -637,7 +639,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     : Colors.grey.shade500),
             selectedIcon:
                 const Icon(Icons.music_note, color: Color(0xFF5C56C9)),
-            label: '새찬송가',
+            label: tr('새찬송가', 'Hymns'),
           ),
           NavigationDestination(
             icon: Icon(Icons.library_music_outlined,
@@ -646,7 +648,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     : Colors.grey.shade500),
             selectedIcon:
                 const Icon(Icons.library_music, color: Color(0xFF5C56C9)),
-            label: '악보',
+            label: tr('악보', 'Scores'),
           ),
           NavigationDestination(
             icon: Icon(Icons.auto_stories_outlined,
@@ -655,7 +657,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     : Colors.grey.shade500),
             selectedIcon:
                 const Icon(Icons.auto_stories, color: Color(0xFF5C56C9)),
-            label: '예배문',
+            label: tr('예배문', 'Liturgy'),
           ),
           NavigationDestination(
             icon: Icon(Icons.menu_book_outlined,
@@ -664,7 +666,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     : Colors.grey.shade500),
             selectedIcon:
                 const Icon(Icons.menu_book, color: Color(0xFF5C56C9)),
-            label: '내 콘티',
+            label: tr('내 콘티', 'Setlists'),
           ),
           NavigationDestination(
             icon: Icon(Icons.star_border,
@@ -673,7 +675,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     : Colors.grey.shade500),
             selectedIcon:
                 const Icon(Icons.star, color: Color(0xFF5C56C9)),
-            label: '내 악보',
+            label: tr('내 악보', 'Favorites'),
           ),
         ],
       ),
@@ -868,7 +870,7 @@ class _TimeSignatureFilterBar extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         children: [
           _SigChip(
-            label: '전체',
+            label: tr('전체', 'All'),
             selected: selected == null,
             onTap: () => onChanged(null),
           ),
@@ -876,7 +878,7 @@ class _TimeSignatureFilterBar extends StatelessWidget {
           ..._signatures.map((sig) => Padding(
                 padding: const EdgeInsets.only(right: 6),
                 child: _SigChip(
-                  label: '박자 $sig',
+                  label: tr('박자 $sig', sig),
                   selected: selected == sig,
                   onTap: () => onChanged(selected == sig ? null : sig),
                 ),
@@ -1004,7 +1006,7 @@ class _SongListItem extends StatelessWidget {
                   children: [
                     Text(
                       song.isHymn
-                          ? '${song.hymnNumber!}장  ${song.title}'
+                          ? tr('${song.hymnNumber!}장  ${song.title}', '${song.hymnNumber!}. ${song.title}')
                           : song.title,
                       style: const TextStyle(
                           fontWeight: FontWeight.w600, fontSize: 14),
@@ -1022,7 +1024,7 @@ class _SongListItem extends StatelessWidget {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            song.isPdf ? 'PDF 악보' : '이미지 악보',
+                            song.isPdf ? tr('PDF 악보', 'PDF score') : tr('이미지 악보', 'Image score'),
                             style: TextStyle(
                               fontSize: 11,
                               color: Colors.grey.shade500,
@@ -1044,7 +1046,7 @@ class _SongListItem extends StatelessWidget {
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              '${e.key} ${e.value}',
+                              '${tagLabel(e.key)} ${tagLabel(e.value)}',
                               style: TextStyle(
                                   fontSize: 10,
                                   color: cs.onPrimaryContainer,
@@ -1128,7 +1130,7 @@ class _SongListItem extends StatelessWidget {
                         color: cs.onPrimaryContainer,
                       ),
                       const SizedBox(width: 4),
-                      Text('악보',
+                      Text(tr('악보', 'Score'),
                           style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -1216,7 +1218,7 @@ class _CustomScoreTabView extends StatelessWidget {
             children: [
               Icon(Icons.search_off, size: 64, color: Colors.grey.shade300),
               const SizedBox(height: 16),
-              Text('검색 결과가 없습니다',
+              Text(tr('검색 결과가 없습니다', 'No results'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.grey.shade400, height: 1.6)),
             ],
@@ -1233,7 +1235,7 @@ class _CustomScoreTabView extends StatelessWidget {
                   size: 72, color: Colors.grey.shade300),
               const SizedBox(height: 16),
               Text(
-                '등록된 악보가 없습니다\n이미지(JPG, PNG) 또는 PDF 악보 파일을 올려\n뷰어로 편리하게 보고 필기해보세요',
+                tr('등록된 악보가 없습니다\n이미지(JPG, PNG) 또는 PDF 악보 파일을 올려\n뷰어로 편리하게 보고 필기해보세요', 'No scores yet\nAdd an image (JPG, PNG) or PDF score\nto view it and write notes on it'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.grey.shade500, height: 1.6),
               ),
@@ -1241,7 +1243,7 @@ class _CustomScoreTabView extends StatelessWidget {
               FilledButton.icon(
                 onPressed: onAddPressed,
                 icon: const Icon(Icons.upload_file),
-                label: const Text('이미지 / PDF 악보 올리기'),
+                label: Text(tr('이미지 / PDF 악보 올리기', 'Add an image / PDF score')),
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF5C56C9),
                   foregroundColor: Colors.white,
@@ -1296,17 +1298,17 @@ class _LiturgicalTabState extends State<_LiturgicalTab> {
           color: cs.surface,
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
           child: SegmentedButton<int>(
-            segments: const [
+            segments: [
               ButtonSegment<int>(
                 value: 0,
                 icon: Icon(Icons.menu_book_outlined, size: 18),
-                label: Text('교독문 (1~137번)',
+                label: Text(tr('교독문 (1~137번)', 'Readings'),
                     style: TextStyle(fontWeight: FontWeight.w600)),
               ),
               ButtonSegment<int>(
                 value: 1,
                 icon: Icon(Icons.volunteer_activism_outlined, size: 18),
-                label: Text('주기도문',
+                label: Text(tr('주기도문', 'Lord\'s Prayer'),
                     style: TextStyle(fontWeight: FontWeight.w600)),
               ),
             ],
@@ -1334,7 +1336,7 @@ class _LiturgicalTabState extends State<_LiturgicalTab> {
           children: [
             Icon(Icons.search_off, size: 64, color: Colors.grey.shade300),
             const SizedBox(height: 16),
-            Text('검색 결과가 없습니다',
+            Text(tr('검색 결과가 없습니다', 'No results'),
                 style: TextStyle(color: Colors.grey.shade400)),
           ],
         ),
@@ -1393,7 +1395,7 @@ class _LiturgicalTabState extends State<_LiturgicalTab> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${r.number}번. ${r.title}',
+                          tr('${r.number}번. ${r.title}', '${r.number}. ${r.title}'),
                           style: const TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 15,
@@ -1453,19 +1455,19 @@ class _LiturgicalTabState extends State<_LiturgicalTab> {
                           size: 20, color: cs.onPrimaryContainer),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            ResponsiveReadingData.lordsPrayerTitle,
+                            tr(ResponsiveReadingData.lordsPrayerTitle, 'The Lord\'s Prayer'),
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           Text(
-                            '마태복음 6:9-13',
+                            tr('마태복음 6:9-13', 'Matthew 6:9-13'),
                             style: TextStyle(fontSize: 12, color: Colors.grey),
                           ),
                         ],
@@ -1473,14 +1475,14 @@ class _LiturgicalTabState extends State<_LiturgicalTab> {
                     ),
                     IconButton(
                       icon: const Icon(Icons.text_decrease),
-                      tooltip: '글자 작게',
+                      tooltip: tr('글자 작게', 'Smaller text'),
                       onPressed: _prayerFontSize > 14
                           ? () => setState(() => _prayerFontSize -= 2)
                           : null,
                     ),
                     IconButton(
                       icon: const Icon(Icons.text_increase),
-                      tooltip: '글자 크게',
+                      tooltip: tr('글자 크게', 'Larger text'),
                       onPressed: _prayerFontSize < 32
                           ? () => setState(() => _prayerFontSize += 2)
                           : null,
@@ -1540,7 +1542,7 @@ class _MyScoreTab extends StatelessWidget {
             Icon(Icons.star_border, size: 64, color: Colors.grey.shade300),
             const SizedBox(height: 16),
             Text(
-              '내 악보가 없습니다\n악보를 열고 ☆을 눌러 추가하세요',
+              tr('내 악보가 없습니다\n악보를 열고 ☆을 눌러 추가하세요', 'No favorites yet\nOpen a score and tap ☆ to add it'),
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey.shade400, height: 1.6),
             ),
@@ -1626,7 +1628,7 @@ class _ContiTab extends StatelessWidget {
                 size: 64, color: Colors.grey.shade300),
             const SizedBox(height: 16),
             Text(
-              '콘티가 없습니다\n+ 버튼으로 새 콘티를 만들어보세요',
+              tr('콘티가 없습니다\n+ 버튼으로 새 콘티를 만들어보세요', 'No setlists yet\nTap + to create one'),
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey.shade400, height: 1.6),
             ),
@@ -1646,7 +1648,7 @@ class _ContiTab extends StatelessWidget {
           onTap: () {
             if (songs.isEmpty) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('콘티에 찬양이 없습니다')),
+                SnackBar(content: Text(tr('콘티에 찬양이 없습니다', 'This setlist has no songs'))),
               );
               return;
             }
@@ -1748,7 +1750,7 @@ class _ContiCard extends StatelessWidget {
                       size: 12, color: cs.primary.withValues(alpha: 0.6)),
                   const SizedBox(width: 3),
                   Text(
-                    '${songs.length}곡',
+                    tr('${songs.length}곡', '${songs.length} ${songs.length == 1 ? 'song' : 'songs'}'),
                     style: TextStyle(
                         fontSize: 12,
                         color: cs.primary,
@@ -1789,7 +1791,7 @@ class _ContiCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             song.isHymn
-                                ? '${song.hymnNumber!}장  ${song.title}'
+                                ? tr('${song.hymnNumber!}장  ${song.title}', '${song.hymnNumber!}. ${song.title}')
                                 : song.title,
                             style: const TextStyle(fontSize: 13),
                             maxLines: 1,
@@ -1803,7 +1805,7 @@ class _ContiCard extends StatelessWidget {
                 if (songs.length > 4) ...[
                   const SizedBox(height: 2),
                   Text(
-                    '+ ${songs.length - 4}곡 더보기',
+                    tr('+ ${songs.length - 4}곡 더보기', '+ ${songs.length - 4} more'),
                     style:
                         TextStyle(fontSize: 12, color: Colors.grey.shade400),
                   ),
@@ -1816,7 +1818,7 @@ class _ContiCard extends StatelessWidget {
                 child: ElevatedButton.icon(
                   onPressed: songs.isEmpty ? null : onTap,
                   icon: const Icon(Icons.play_arrow, size: 18),
-                  label: const Text('악보 보기'),
+                  label: Text(tr('악보 보기', 'View scores')),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF5C56C9),
                     foregroundColor: Colors.white,
@@ -1875,26 +1877,26 @@ class _ContiOptionsSheet extends StatelessWidget {
             const Divider(),
             ListTile(
               leading: const Icon(Icons.edit_outlined),
-              title: const Text('편집'),
+              title: Text(tr('편집', 'Edit')),
               onTap: onEdit,
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline, color: Colors.red),
-              title: const Text('삭제', style: TextStyle(color: Colors.red)),
+              title: Text(tr('삭제', 'Delete'), style: TextStyle(color: Colors.red)),
               onTap: () async {
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (_) => AlertDialog(
-                    title: const Text('콘티 삭제'),
-                    content: Text('"${conti.title}"을(를) 삭제하시겠습니까?'),
+                    title: Text(tr('콘티 삭제', 'Delete setlist')),
+                    content: Text(tr('"${conti.title}"을(를) 삭제하시겠습니까?', 'Delete "${conti.title}"?')),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(context, false),
-                        child: const Text('취소'),
+                        child: Text(tr('취소', 'Cancel')),
                       ),
                       TextButton(
                         onPressed: () => Navigator.pop(context, true),
-                        child: const Text('삭제',
+                        child: Text(tr('삭제', 'Delete'),
                             style: TextStyle(color: Colors.red)),
                       ),
                     ],

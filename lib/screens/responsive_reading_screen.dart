@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../data/responsive_reading_data.dart';
+import '../l10n.dart';
 
 class ResponsiveReadingDetailScreen extends StatefulWidget {
   final int initialIndex;
@@ -46,7 +47,7 @@ class _ResponsiveReadingDetailScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '교독문 ${reading.number}번',
+              tr('교독문 ${reading.number}번', 'Responsive Reading ${reading.number}'),
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
             ),
             Text(
@@ -58,26 +59,26 @@ class _ResponsiveReadingDetailScreenState
         actions: [
           IconButton(
             icon: const Icon(Icons.text_decrease),
-            tooltip: '글자 작게',
+            tooltip: tr('글자 작게', 'Smaller text'),
             onPressed: _fontSize > 13
                 ? () => setState(() => _fontSize -= 2)
                 : null,
           ),
           IconButton(
             icon: const Icon(Icons.text_increase),
-            tooltip: '글자 크게',
+            tooltip: tr('글자 크게', 'Larger text'),
             onPressed: _fontSize < 30
                 ? () => setState(() => _fontSize += 2)
                 : null,
           ),
           IconButton(
             icon: const Icon(Icons.chevron_left),
-            tooltip: '이전 교독문',
+            tooltip: tr('이전 교독문', 'Previous reading'),
             onPressed: _idx > 0 ? () => _navigate(-1) : null,
           ),
           IconButton(
             icon: const Icon(Icons.chevron_right),
-            tooltip: '다음 교독문',
+            tooltip: tr('다음 교독문', 'Next reading'),
             onPressed:
                 _idx < widget.readings.length - 1 ? () => _navigate(1) : null,
           ),
@@ -95,12 +96,12 @@ class _ResponsiveReadingDetailScreenState
               children: [
                 _RoleBadge(role: ReadingRole.leader),
                 const SizedBox(width: 6),
-                Text('인도자',
+                Text(tr('인도자', 'Leader'),
                     style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
                 const SizedBox(width: 16),
                 _RoleBadge(role: ReadingRole.congregation),
                 const SizedBox(width: 6),
-                Text('회중 (굵은 글씨)',
+                Text(tr('회중 (굵은 글씨)', 'People (bold)'),
                     style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -108,7 +109,7 @@ class _ResponsiveReadingDetailScreenState
                 const SizedBox(width: 16),
                 _RoleBadge(role: ReadingRole.together),
                 const SizedBox(width: 6),
-                Text('다같이',
+                Text(tr('다같이', 'All'),
                     style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -191,17 +192,17 @@ class _RoleBadge extends StatelessWidget {
 
     switch (role) {
       case ReadingRole.leader:
-        label = '인도자';
+        label = tr('인도자', 'Leader');
         bg = cs.surfaceContainerHighest;
         fg = cs.onSurfaceVariant;
         break;
       case ReadingRole.congregation:
-        label = '회중';
+        label = tr('회중', 'People');
         bg = cs.primaryContainer;
         fg = cs.onPrimaryContainer;
         break;
       case ReadingRole.together:
-        label = '다같이';
+        label = tr('다같이', 'All');
         bg = cs.primary;
         fg = cs.onPrimary;
         break;

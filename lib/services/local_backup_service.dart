@@ -12,6 +12,7 @@ import 'highlight_service.dart';
 import 'reading_plan_service.dart';
 import 'score_service.dart';
 import 'tag_service.dart';
+import '../l10n.dart';
 
 /// 파일 복원 결과
 class LocalRestoreResult {
@@ -69,7 +70,7 @@ class LocalBackupService {
 
   static String fileNameFor(DateTime now) {
     String two(int v) => v.toString().padLeft(2, '0');
-    return '성경찬양_백업_${now.year}-${two(now.month)}-${two(now.day)}_'
+    return '${tr('성경찬양_백업', 'BiblePraise_backup')}_${now.year}-${two(now.month)}-${two(now.day)}_'
         '${two(now.hour)}${two(now.minute)}.zip';
   }
 
@@ -149,26 +150,26 @@ class LocalBackupService {
       try {
         archive = ZipDecoder().decodeStream(input);
       } catch (_) {
-        throw const InvalidBackupException('백업 파일을 열 수 없습니다. 손상되었거나 zip 파일이 아닙니다.');
+        throw InvalidBackupException(tr('백업 파일을 열 수 없습니다. 손상되었거나 zip 파일이 아닙니다.', 'Could not open the backup file. It is damaged or not a zip file.'));
       }
 
       final manifestFile = archive.findFile(manifestName);
       if (manifestFile == null || manifestFile.size > 50 * 1024 * 1024) {
-        throw const InvalidBackupException('성경&찬양 백업 파일이 아닙니다.');
+        throw InvalidBackupException(tr('성경&찬양 백업 파일이 아닙니다.', 'This is not a Bible & Praise backup file.'));
       }
       final Map<String, dynamic> manifest;
       try {
         manifest = jsonDecode(utf8.decode(manifestFile.content))
             as Map<String, dynamic>;
       } catch (_) {
-        throw const InvalidBackupException('백업 내용을 읽을 수 없습니다.');
+        throw InvalidBackupException(tr('백업 내용을 읽을 수 없습니다.', 'Could not read the backup contents.'));
       }
       if (manifest['app'] != appId) {
-        throw const InvalidBackupException('성경&찬양 백업 파일이 아닙니다.');
+        throw InvalidBackupException(tr('성경&찬양 백업 파일이 아닙니다.', 'This is not a Bible & Praise backup file.'));
       }
       final format = manifest['format'];
       if (format is! int || format > formatVersion) {
-        throw const InvalidBackupException('더 새 버전의 앱에서 만든 백업입니다. 앱을 업데이트한 뒤 다시 시도해 주세요.');
+        throw InvalidBackupException(tr('더 새 버전의 앱에서 만든 백업입니다. 앱을 업데이트한 뒤 다시 시도해 주세요.', 'This backup was made with a newer version of the app. Please update the app and try again.'));
       }
 
       final prefs = await SharedPreferences.getInstance();
@@ -197,7 +198,7 @@ class LocalBackupService {
           }
         }
         await _reloadServices(strict: false);
-        throw const InvalidBackupException('백업 데이터의 형식이 올바르지 않아 복원하지 않았습니다.');
+        throw InvalidBackupException(tr('백업 데이터의 형식이 올바르지 않아 복원하지 않았습니다.', 'The backup data is not valid, so nothing was restored.'));
       }
 
       // 2) 필기 (anno_v1_ 로 시작하는 키만)
@@ -279,7 +280,7 @@ class LocalBackupService {
     File? tmp;
     try {
       final tempPath = await _channel.invokeMethod<String>('getTempDir');
-      if (tempPath == null) throw Exception('임시 폴더를 찾을 수 없습니다.');
+      if (tempPath == null) throw Exception(tr('임시 폴더를 찾을 수 없습니다.', 'Could not find the temporary folder.'));
       tmp = await createBackupFile(Directory('$tempPath/local_backup'));
       final saved = await _channel.invokeMethod<bool>('saveBackupFile', {
         'path': tmp.path,
@@ -302,7 +303,7 @@ class LocalBackupService {
     final picked = File(path);
     try {
       final scoresPath = await _channel.invokeMethod<String>('getScoresDir');
-      if (scoresPath == null) throw Exception('악보 폴더를 찾을 수 없습니다.');
+      if (scoresPath == null) throw Exception(tr('악보 폴더를 찾을 수 없습니다.', 'Could not find the scores folder.'));
       return await restoreFromFile(picked, scoresDir: Directory(scoresPath));
     } finally {
       try {

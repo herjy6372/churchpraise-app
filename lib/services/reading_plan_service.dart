@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n.dart';
 
 /// 성경 한 장의 위치 (권은 0부터)
 class ChapterRef {
@@ -88,11 +89,11 @@ class ReadingPlanService {
     final a = shortNames[first.bookIdx];
     if (first.bookIdx == last.bookIdx) {
       return first.chapter == last.chapter
-          ? '$a ${first.chapter}장'
-          : '$a ${first.chapter}장~${last.chapter}장';
+          ? tr('$a ${first.chapter}장', '$a ${first.chapter}')
+          : tr('$a ${first.chapter}장~${last.chapter}장', '$a ${first.chapter}–${last.chapter}');
     }
     final b = shortNames[last.bookIdx];
-    return '$a ${first.chapter}장 ~ $b ${last.chapter}장';
+    return tr('$a ${first.chapter}장 ~ $b ${last.chapter}장', '$a ${first.chapter} – $b ${last.chapter}');
   }
 
   Future<void> init() async {

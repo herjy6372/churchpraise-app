@@ -4,6 +4,7 @@ import '../models/conti.dart';
 import '../models/song.dart';
 import '../services/conti_service.dart';
 import '../services/score_service.dart';
+import '../l10n.dart';
 
 // Resolves a stored songId (e.g. 'h_1', 's_...') to a Song object
 Song? resolveSongId(String id) {
@@ -52,7 +53,7 @@ class _ContiEditorScreenState extends State<ContiEditorScreen> {
     final title = _titleCtrl.text.trim();
     if (title.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('제목을 입력해주세요')),
+        SnackBar(content: Text(tr('제목을 입력해주세요', 'Please enter a title'))),
       );
       return;
     }
@@ -95,13 +96,13 @@ class _ContiEditorScreenState extends State<ContiEditorScreen> {
       appBar: AppBar(
         elevation: 0,
         title: Text(
-          widget.existing == null ? '새 콘티' : '콘티 편집',
+          widget.existing == null ? tr('새 콘티', 'New setlist') : tr('콘티 편집', 'Edit setlist'),
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
           TextButton(
             onPressed: _save,
-            child: Text('저장',
+            child: Text(tr('저장', 'Save'),
                 style: TextStyle(
                     color: cs.primary, fontWeight: FontWeight.bold, fontSize: 16)),
           ),
@@ -117,8 +118,8 @@ class _ContiEditorScreenState extends State<ContiEditorScreen> {
               controller: _titleCtrl,
               autofocus: widget.existing == null,
               decoration: InputDecoration(
-                labelText: '콘티 제목',
-                hintText: '예: 2024년 12월 주일 찬양',
+                labelText: tr('콘티 제목', 'Setlist title'),
+                hintText: tr('예: 2024년 12월 주일 찬양', 'e.g. Sunday worship, December'),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 filled: true,
                 fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,
@@ -133,7 +134,7 @@ class _ContiEditorScreenState extends State<ContiEditorScreen> {
               child: OutlinedButton.icon(
                 onPressed: _pickSongs,
                 icon: const Icon(Icons.add),
-                label: const Text('찬양 추가'),
+                label: Text(tr('찬양 추가', 'Add songs')),
                 style: OutlinedButton.styleFrom(
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12)),
@@ -148,12 +149,12 @@ class _ContiEditorScreenState extends State<ContiEditorScreen> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               child: Row(
                 children: [
-                  Text('${_songIds.length}곡',
+                  Text(tr('${_songIds.length}곡', '${_songIds.length} ${_songIds.length == 1 ? 'song' : 'songs'}'),
                       style: TextStyle(
                           fontWeight: FontWeight.w600,
                           color: cs.primary)),
                   const SizedBox(width: 6),
-                  Text('(길게 눌러 순서 변경)',
+                  Text(tr('(길게 눌러 순서 변경)', '(long-press to reorder)'),
                       style: TextStyle(
                           fontSize: 11,
                           color: Colors.grey.shade500)),
@@ -170,7 +171,7 @@ class _ContiEditorScreenState extends State<ContiEditorScreen> {
                             size: 60,
                             color: Colors.grey.shade300),
                         const SizedBox(height: 12),
-                        Text('위 버튼으로 찬양을 추가하세요',
+                        Text(tr('위 버튼으로 찬양을 추가하세요', 'Use the button above to add songs'),
                             style: TextStyle(color: Colors.grey.shade400)),
                       ],
                     ),
@@ -212,7 +213,7 @@ class _ContiEditorScreenState extends State<ContiEditorScreen> {
                           title: Text(
                             song != null
                                 ? (song.isHymn
-                                    ? '${song.hymnNumber!}장  ${song.title}'
+                                    ? tr('${song.hymnNumber!}장  ${song.title}', '${song.hymnNumber!}. ${song.title}')
                                     : song.title)
                                 : _songIds[i],
                             style: const TextStyle(fontSize: 14),
@@ -316,15 +317,15 @@ class _SongPickerSheetState extends State<_SongPickerSheet>
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
-                const Expanded(
-                  child: Text('찬양 선택',
+                Expanded(
+                  child: Text(tr('찬양 선택', 'Choose songs'),
                       style:
                           TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                 ),
                 if (_picked.isNotEmpty)
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(_picked.toList()),
-                    child: Text('추가 (${_picked.length})',
+                    child: Text(tr('추가 (${_picked.length})', 'Add (${_picked.length})'),
                         style: TextStyle(
                             color: cs.primary, fontWeight: FontWeight.bold)),
                   ),
@@ -337,7 +338,7 @@ class _SongPickerSheetState extends State<_SongPickerSheet>
             child: TextField(
               controller: _searchCtrl,
               decoration: InputDecoration(
-                hintText: '제목 또는 번호로 검색...',
+                hintText: tr('제목 또는 번호로 검색...', 'Search by title or number...'),
                 prefixIcon: const Icon(Icons.search, size: 20),
                 suffixIcon: _query.isNotEmpty
                     ? IconButton(
@@ -358,8 +359,8 @@ class _SongPickerSheetState extends State<_SongPickerSheet>
           TabBar(
             controller: _tab,
             tabs: [
-              Tab(text: '새찬송가 (${hymnNums.length})'),
-              Tab(text: '악보 (${customScores.length})'),
+              Tab(text: tr('새찬송가 (${hymnNums.length})', 'Hymns (${hymnNums.length})')),
+              Tab(text: tr('악보 (${customScores.length})', 'Scores (${customScores.length})')),
             ],
           ),
           Expanded(
@@ -383,7 +384,7 @@ class _SongPickerSheetState extends State<_SongPickerSheet>
                                   : cs.primary)
                           : Icon(Icons.radio_button_unchecked,
                               color: Colors.grey.shade400),
-                      title: Text('$n장  ${HymnData.getTitle(n)}',
+                      title: Text(tr('$n장  ${HymnData.getTitle(n)}', '$n. ${HymnData.getTitle(n)}'),
                           style: const TextStyle(fontSize: 13)),
                       onTap: alreadyIn ? null : () => _toggle(id),
                     );
@@ -393,7 +394,7 @@ class _SongPickerSheetState extends State<_SongPickerSheet>
                 customScores.isEmpty
                     ? Center(
                         child: Text(
-                          '등록된 악보가 없습니다.\n악보 탭에서 이미지나 PDF를 추가해보세요.',
+                          tr('등록된 악보가 없습니다.\n악보 탭에서 이미지나 PDF를 추가해보세요.', 'No scores yet.\nAdd an image or PDF in the Scores tab.'),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: Colors.grey.shade400, height: 1.5),
                         ),

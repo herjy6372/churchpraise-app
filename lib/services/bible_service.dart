@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n.dart';
 
 /// 앱에 내장된 성경 역본
 enum BibleVersion {
@@ -12,14 +13,20 @@ enum BibleVersion {
   asv('en_asv', 'ASV', 'assets/bible/en_asv.json');
 
   final String id;
-  final String label;
+  final String _koLabel;
   final String assetPath;
-  const BibleVersion(this.id, this.label, this.assetPath);
+  const BibleVersion(this.id, this._koLabel, this.assetPath);
+
+  /// 화면에 보여 주는 역본 이름
+  String get label => switch (this) {
+        BibleVersion.krvRevised || BibleVersion.krv => tr(_koLabel, shortLabel),
+        _ => _koLabel,
+      };
 
   /// 버튼처럼 좁은 곳에 쓰는 짧은 이름
   String get shortLabel => switch (this) {
-        BibleVersion.krvRevised => '개정',
-        BibleVersion.krv => '한글',
+        BibleVersion.krvRevised => tr('개정', 'NKRV'),
+        BibleVersion.krv => tr('한글', 'KRV'),
         BibleVersion.kjv => 'KJV',
         BibleVersion.web => 'WEB',
         BibleVersion.asv => 'ASV',
@@ -55,6 +62,14 @@ class BibleBook {
 
   bool get isOldTestament => index < 39;
 
+  /// 화면에 보여 줄 책 이름. [name]은 한글 검색에 쓰므로 언어와 관계없이 그대로 둔다.
+  String get displayName =>
+      tr(name, BibleService._englishNames.elementAtOrNull(index) ?? name);
+
+  /// 화면에 보여 줄 책 약어
+  String get displayShortName => tr(shortName,
+      BibleService._englishShortNames.elementAtOrNull(index) ?? shortName);
+
   int get chapterCount => chapters.length;
 
   List<String> getChapterVerses(int chapterNumber) {
@@ -88,10 +103,10 @@ String formatVerseRanges(Iterable<int> verses) {
       prev = v;
       continue;
     }
-    parts.add(start == prev ? '$start' : '$start~$prev');
+    parts.add(start == prev ? '$start' : '$start${tr('~', '–')}$prev');
     start = prev = v;
   }
-  parts.add(start == prev ? '$start' : '$start~$prev');
+  parts.add(start == prev ? '$start' : '$start${tr('~', '–')}$prev');
   return parts.join(', ');
 }
 
@@ -108,8 +123,8 @@ class BibleSearchResult {
     required this.text,
   });
 
-  String get reference => '${book.name} $chapter:$verse';
-  String get shortReference => '${book.shortName} $chapter:$verse';
+  String get reference => '${book.displayName} $chapter:$verse';
+  String get shortReference => '${book.displayShortName} $chapter:$verse';
 }
 
 class BibleService {
@@ -128,7 +143,7 @@ class BibleService {
     '벧전', '벧후', '요일', '요이', '요삼', '유', '계',
   ];
 
-  // 역본과 관계없이 화면에는 한글 책 이름을 사용
+  // 한글 책 이름 (검색에 쓰고, 한국어 화면에 보여 준다)
   static const List<String> _names = [
     '창세기', '출애굽기', '레위기', '민수기', '신명기', '여호수아', '사사기',
     '룻기', '사무엘상', '사무엘하', '열왕기상', '열왕기하', '역대상', '역대하',
@@ -179,8 +194,20 @@ class BibleService {
     ['rev', 're', 'rv'],
   ];
 
-  /// 66권 약어 (창, 출, … 계)
-  static List<String> get shortNames => _shortNames;
+  // 영어 화면용 책 약어 (66권 순서)
+  static const List<String> _englishShortNames = [
+    'Gen', 'Exo', 'Lev', 'Num', 'Deu', 'Josh', 'Judg', 'Ruth', '1Sam', '2Sam',
+    '1Kgs', '2Kgs', '1Chr', '2Chr', 'Ezra', 'Neh', 'Est', 'Job', 'Psa', 'Prov',
+    'Eccl', 'Song', 'Isa', 'Jer', 'Lam', 'Ezek', 'Dan', 'Hos', 'Joel', 'Amos',
+    'Obad', 'Jon', 'Mic', 'Nah', 'Hab', 'Zeph', 'Hag', 'Zech', 'Mal',
+    'Matt', 'Mark', 'Luke', 'John', 'Acts', 'Rom', '1Cor', '2Cor', 'Gal', 'Eph',
+    'Phil', 'Col', '1Th', '2Th', '1Tim', '2Tim', 'Tit', 'Phm', 'Heb', 'Jas',
+    '1Pet', '2Pet', '1Jn', '2Jn', '3Jn', 'Jude', 'Rev',
+  ];
+
+  /// 화면에 보여 줄 66권 약어 (창, 출, … 계 / Gen, Exo, … Rev)
+  static List<String> get shortNames =>
+      L10n.isEnglish ? _englishShortNames : _shortNames;
 
   static const _prefVersionKey = 'bible_version';
   static const _prefCompareKey = 'bible_compare_version';
@@ -307,7 +334,7 @@ class BibleService {
 
   /// 장절 검색어의 책 이름과 일치하는 책을 찾습니다.
   /// 한글 이름(창, 창세기 등)은 모든 역본에서, 영어 이름(John, Jn 등)은
-  /// 영어 역본(KJV·WEB·ASV)을 선택했을 때만 인식합니다. 결과는 항상 현재 역본의 책입니다.
+  /// 영어 역본(KJV·WEB·ASV)을 선택했거나 화면 언어가 영어일 때만 인식합니다. 결과는 항상 현재 역본의 책입니다.
   List<BibleBook> _matchBooks(String bookQuery) {
     final ko = bookQuery.replaceAll(' ', '');
     if (RegExp(r'[가-힣]').hasMatch(ko)) {
@@ -317,7 +344,7 @@ class BibleService {
       if (exact.isNotEmpty) return exact;
       return _books.where((b) => b.name.startsWith(ko)).toList();
     }
-    if (!version.value.isEnglish) return const [];
+    if (!version.value.isEnglish && !L10n.isEnglish) return const [];
 
     final token = _normalizeBookToken(bookQuery);
     if (!RegExp(r'[a-z]').hasMatch(token)) return const [];
